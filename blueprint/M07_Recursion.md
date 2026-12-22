@@ -44,3 +44,12 @@ Let `n ≥ 4(β+1)`. Put `κ = (βx + C)/A = β/n + C/A` and `A* = A(1-κ)`; for
   `≤ κ` for the right choice of `C` in `κ`. So `V ≤ κ + g/A` and `u ≥ m_j(1-κ-g/A) = m_j(1-κ)(1-g/A*)`.
 * `j = 0`: `z = 0`, `ρ(a,0) = |a| > 1/2 > δ₀`, `g(0) = 0`: `u(0) ≥ (1-κ)^{n+1}`.
 * `(1-κ)^{n+1} → (1-β/n)^{n+1}` as `A → ∞`, and `→ e^{-β}` as `n → ∞`: choose `n` with `(1-β/n)^{n+1} > e^{-(β+ε/2)}`, then `r₀`. (`Real.tendsto_one_add_div_pow_exp`.)
+
+## Implementation notes
+* The common setting is in `HarmonicMeasureDensities/Annuli.lean` (also used by M08). Quantitative estimates are proved for `n` annuli of
+  log-width `x` with `1 - r = e^{-nx}`, `x ≥ 3 log 2`; `n` and `r₀` are then chosen by separate real-variable lemmas (no limits are used).
+* First part: the factor is `max 0 (1 - θ)`, so `θ ≤ 1` is not needed.
+* Third part: `δ₀ = min(δ/2, 1/4)` instead of `min(δ/2, 1/3)`, so that `ρ(a, z) < δ₀` gives the strict inequalities
+  `s_j^- < |a| < s_j^+` and the near points are exactly in the range that gets the weight `1/A*`. The induction is on
+  `(1 - κ)^{n-j+1} (1 - g/A*) ≤ u`, and `(1 - κ)^{n+1}` is bounded below by `1 - y ≥ e^{-y/(1-y)}` instead of
+  `Real.tendsto_one_add_div_pow_exp`.

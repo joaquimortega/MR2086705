@@ -6,6 +6,7 @@ public import HarmonicMeasureDensities.HarmonicMeasure
 public import HarmonicMeasureDensities.Champagne
 public import HarmonicMeasureDensities.Sums
 public import HarmonicMeasureDensities.Density
+public import HarmonicMeasureDensities.Annuli
 public import HarmonicMeasureDensities.RadialBubbles
 public import HarmonicMeasureDensities.Recursion
 public import HarmonicMeasureDensities.WeightedSums

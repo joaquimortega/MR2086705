@@ -42,3 +42,10 @@ theorem exists_harmonicMeasure_le_of_center (hδ : 0 < δ) (hδ1 : δ < 1) (hε 
 3. `U_j(0) ≤ b` (`ρ(a,0) = |a| > 1/2 ≥ δ₀`), `∑U_j(0) ≥ (β-ε')A - C₀` (terms `≥ 0`, `F ⊆ S`), `w_j ≤ 1/(A+b)`:
    `U(0) = b∑w_j - ∑w_j(b-U_j(0)) ≥ 1 - q^n - (nb - (β-ε')A + C₀)/(A+b) ≥ 1 - q^n - ε' - C/A`.
 4. `ω(0) ≤ q^n + ε' + C/A`, `q^n ≤ (1+β/n)^{-n}` (as `b/A ≥ β/n`), and `(1+β/n)^n ≥ e^{β-β²/n}` (`log(1+y) ≥ y - y²`). Choose `n`, `ε'`, `r₀` as before, uniformly in `β ∈ [0, B]`.
+
+## Implementation notes
+* The annuli are indexed from `0`: `(s_i, s_{i+1}]`, `i < n`, with weights `q^{n-1-i}/A` resp. `q^{n-1-i}/(A+b)`.
+* In part 2 the lower estimate for the annulus `(s_j, s_{j+1}]` is applied, for every `j`, to the points with
+  `|a| ≤ s_{j+1}^- = 1 - 2(1 - s_{j+1})` (`le_sum_green_level` in `Annuli.lean`, shared with M07), so the last annulus needs no special case.
+* `(1 - α/n)^n` and `(1 + β/n)^n` are estimated by `e^{-t/(1-t)} ≤ 1 - t` (`exp_neg_div_le_one_sub`), with
+  `ε' = e^{-(B+ε)} ε/4` in part 2 and `e^{-B} ε/4` in part 4.
