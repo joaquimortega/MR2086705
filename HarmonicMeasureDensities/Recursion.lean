@@ -5,8 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import HarmonicMeasureDensities.Champagne
-public import HarmonicMeasureDensities.Density
 public import HarmonicMeasureDensities.Annuli
 
 /-!
@@ -15,6 +13,17 @@ public import HarmonicMeasureDensities.Annuli
 The disk `|z| ≤ r` is cut into `n` annuli by the circles `|z| = 1 - (1 - r)^{j/n}`, with `n`
 **fixed** while `r → 1`. The harmonic measure of the exterior boundary is estimated from each circle
 to the next one by means of finite sums of Green functions.
+
+## Implementation notes
+
+* Both parts are an induction on the number of circles, from the last one, `|z| = r`, to the
+  origin. One step is `le_on_level_of_succ` in the first part and `ge_on_level_of_succ` in the
+  third.
+* In the first part the comparison function is `M (1 + K / D) - (M / D) ∑ G_a`, where the sum is
+  over the centres of one annulus, except those very near its outer circle.
+* In the third part the bound on each circle contains the sum of `G_a(z)` over the centres within
+  `δ₀` of `z`, because the circle may pass near a bubble. At the origin that sum is empty.
+* The number `n` of annuli is chosen in `exists_nat_le_mul_div` and `exists_nat_exp_le_pow`.
 -/
 
 @[expose] public noncomputable section
@@ -31,21 +40,17 @@ variable {Λ : Set ℂ} {S : Finset ℂ} {r x α β δ δ₀ C₀ C₁ ε : ℝ}
 /-- The first part: on the circle `|z| = s_{j+1}` the points with `s_j < |a| ≤ s_{j+1}^-` are
 far, so their sum is bounded. -/
 private theorem sum_green_le_on_outer_circle {j : ℕ} {β K₁ : ℝ} {z : ℂ} {F : Finset ℂ}
-    (hΛ : SepBy δ Λ) (hUp : UpperSum Λ β C₁) (hδ₀' : δ₀ ≤ 1 / 3)
-    (hK₁ : ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₁ → ∀ s ∈ Ico (0 : ℝ) 1, ∀ z ∈ 𝔻,
-      ∀ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
-      ∑ a ∈ F, green a z ≤ β * max 0 (Real.log ((1 - ‖z‖) / (1 - s))) + K₁)
+    (hΛ : SepBy δ Λ) (hδ₀' : δ₀ ≤ 1 / 3)
+    (hK₁ : DiskSumLE Λ β δ₀ K₁)
     (hx : 3 * Real.log 2 ≤ x) (hz : ‖z‖ = level x (j + 1))
     (hF : ∀ a ∈ F, a ∈ Λ ∧ ‖a‖ ≤ 1 - 2 * Real.exp (-(((j + 1 : ℕ) : ℝ) * x))) :
     ∑ a ∈ F, green a z ≤ K₁ := by
-  have hx0 : 0 < x := by linarith [Real.log_pos one_lt_two]
   set e' := Real.exp (-(((j + 1 : ℕ) : ℝ) * x))
   have he'0 : 0 < e' := Real.exp_pos _
-  have he'8 : e' ≤ 1 / 8 := (exp_level_succ_le hx j).trans
-    (div_le_div_of_nonneg_right (exp_level_le_one hx0.le j) (by norm_num))
+  have he'8 : e' ≤ 1 / 8 := exp_level_succ_le_eighth hx j
   have hze : ‖z‖ = 1 - e' := hz
   have hz1 : z ∈ 𝔻 := mem_ball_zero_iff.2 (by linarith)
-  refine (hK₁ Λ hΛ hUp (1 - 2 * e') ⟨by linarith, by linarith⟩ z hz1 F fun a ha ↦ ?_).trans ?_
+  refine (hK₁ (1 - 2 * e') ⟨by linarith, by linarith⟩ z hz1 F fun a ha ↦ ?_).trans ?_
   · obtain ⟨haΛ, ha2⟩ := hF a ha
     refine ⟨haΛ, ha2, hδ₀'.trans ?_⟩
     rw [rho_comm]
@@ -60,18 +65,11 @@ private theorem sum_green_le_on_outer_circle {j : ℕ} {β K₁ : ℝ} {z : ℂ}
 /-- One step of the first part: a bound `M` on the circle `|z| = s_{j+1}` gives the bound
 `M (1 - θ)` on the circle `|z| = s_j`. -/
 private theorem le_on_level_of_succ {n j : ℕ} {β K K₁ K₂ K₃ M : ℝ}
-    (hΛ : SepBy δ Λ) (hL : LowerSum Λ α C₀) (hUp : UpperSum Λ β C₁)
+    (hΛ : SepBy δ Λ)
     (hδ₀ : δ₀ ≤ δ / 2) (hδ₀' : δ₀ ≤ 1 / 3)
-    (hK₁ : ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₁ → ∀ s ∈ Ico (0 : ℝ) 1, ∀ z ∈ 𝔻,
-      ∀ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
-      ∑ a ∈ F, green a z ≤ β * max 0 (Real.log ((1 - ‖z‖) / (1 - s))) + K₁)
-    (hK₂ : ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₁ → ∀ s' s : ℝ, 0 ≤ s' → s' ≤ s →
-      s < 1 → ∀ z ∈ 𝔻, ∀ F : Finset ℂ,
-      (∀ a ∈ F, a ∈ Λ ∧ s' < ‖a‖ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
-      ∑ a ∈ F, green a z ≤ β * Real.log ((1 - s') / (1 - s)) + K₂)
-    (hK₃ : ∀ Λ : Set ℂ, SepBy δ Λ → LowerSum Λ α C₀ → ∀ s' s : ℝ, 0 ≤ s' → s' ≤ s →
-      s < 1 → ∀ F : Finset ℂ, (∀ a, a ∈ F ↔ a ∈ Λ ∧ s' < ‖a‖ ∧ ‖a‖ ≤ s) → ∀ z : ℂ, ‖z‖ ≤ s' →
-      α * Real.log ((1 - s') / (1 - s)) - K₃ ≤ ∑ a ∈ F, green a z)
+    (hK₁ : DiskSumLE Λ β δ₀ K₁)
+    (hK₂ : AnnulusSumLE Λ β δ₀ K₂)
+    (hK₃ : LEAnnulusSum Λ α K₃)
     (hβ : 0 ≤ β) (hK : K₁ ≤ K) (hK' : 2 * α * Real.log 2 + K₃ ≤ K) (hK0 : 0 ≤ K) (hK₂0 : 0 ≤ K₂)
     (hS : ∀ a, a ∈ S ↔ a ∈ Λ ∧ 1 / 2 < ‖a‖ ∧ ‖a‖ < r) (hx : 3 * Real.log 2 ≤ x)
     (hr0 : 0 < r) (hr : 1 - r = Real.exp (-(n * x))) (hj : j + 1 ≤ n)
@@ -107,15 +105,15 @@ private theorem le_on_level_of_succ {n j : ℕ} {β K K₁ K₂ K₃ M : ℝ}
   have hlevel : level x (j + 1) = 1 - e' := rfl
   have hcmp := le_on_holes_level (s := level x (j + 1)) (u := u)
     (v := fun z ↦ M * (1 + K / D) - M / D * U z) hSD hr0 (by linarith) (by linarith) hu huc
-    (harmonicOnNhd_const_sub_mul _ _ (harmonicOnNhd_sum_green hSD hr1 hFS))
-    (continuousOn_const.sub (continuousOn_const.mul (continuousOn_sum_green hSD hr1 hFS)))
+    (harmonicOnNhd_const_sub_mul _ _ (harmonicOnNhd_sum_green_holes hSD hr1 hFS))
+    (continuousOn_const.sub (continuousOn_const.mul (continuousOn_sum_green_holes hSD hr1 hFS)))
     (fun z hz hzs ↦ ?_) (fun z hz hzs a ha haz ↦ ?_) z₀ hz₀
     (by rw [hz₀s]; exact level_mono hx0.le j.le_succ)
   · refine hcmp.trans ?_
     rw [hw]
     refine mul_le_mul_of_nonneg_left (le_max_of_le_right ?_) hM
     have hlow : α * x - (2 * α * Real.log 2 + K₃) ≤ U z₀ := by
-      refine le_sum_green_level hL hK₃ hΛ hS hx (j := j) ?_ hFS (fun a ha h1 h2 ↦ ?_) ?_
+      refine le_sum_green_level hK₃ hΛ hS hx (j := j) ?_ hFS (fun a ha h1 h2 ↦ ?_) ?_
       · rw [hr]
         exact exp_level_anti hx0.le hj
       · exact Finset.mem_filter.2 ⟨ha, h1, h2⟩
@@ -123,7 +121,7 @@ private theorem le_on_level_of_succ {n j : ℕ} {β K K₁ K₂ K₃ M : ℝ}
         linarith [Real.exp_pos (-(j * x))]
     refine sub_le_sub_left (div_le_div_of_nonneg_right ?_ hD0.le) 1
     linarith
-  · have hUz : U z ≤ K := (sum_green_le_on_outer_circle hΛ hUp hδ₀' hK₁ hx hzs
+  · have hUz : U z ≤ K := (sum_green_le_on_outer_circle hΛ hδ₀' hK₁ hx hzs
       fun a ha ↦ ⟨(hFmem a ha).1, (hFmem a ha).2.2⟩).trans hK
     refine (hcirc z hz hzs).trans ?_
     rw [hw]
@@ -134,7 +132,7 @@ private theorem le_on_level_of_succ {n j : ℕ} {β K K₁ K₂ K₃ M : ℝ}
       refine (sum_green_le_add hΛ hδ₀ hSΛ hFS hr0 hr1 hz hz1).trans ?_
       rw [hA, hD]
       refine add_le_add le_rfl ?_
-      refine (hK₂ Λ hΛ hUp (level x j) (1 - 2 * e') (by rw [level, ← he]; linarith)
+      refine (hK₂ (level x j) (1 - 2 * e') (by rw [level, ← he]; linarith)
         (by rw [level, ← he]; linarith) (by linarith) z (mem_ball_zero_iff.2 hz1) _
         fun a ha ↦ ?_).trans (add_le_add (mul_le_mul_of_nonneg_left ?_ hβ) le_rfl)
       · rw [Finset.mem_filter] at ha
@@ -211,16 +209,12 @@ theorem exists_harmonicMeasure_le (hδ : 0 < δ) (hδ1 : δ < 1) (hα : 0 ≤ α
   refine ⟨r₀, hr₀, fun r hr Λ hΛ hL ↦ ?_⟩
   have hr12 : 1 / 2 < r := hr₀.1.trans hr.1
   have hr0 : 0 < r := by linarith
-  have h1r : 0 < 1 - r := by linarith [hr.2]
   obtain ⟨hx, hθ⟩ := hA₀ _ (hr₀A r hr)
-  set x := Real.log (1 / (1 - r)) / n with hxdef
+  set x := Real.log (1 / (1 - r)) / n
   have hx0 : 0 < x := by linarith [Real.log_pos one_lt_two]
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have hnx : (n : ℝ) * x = Real.log (1 / (1 - r)) := by
-    rw [hxdef]
-    field_simp
-  have hrx : 1 - r = Real.exp (-(n * x)) := by
-    rw [hnx, one_div, Real.log_inv, neg_neg, Real.exp_log h1r]
+  have hnx : (n : ℝ) * x = Real.log (1 / (1 - r)) :=
+    mul_div_cancel₀ _ (Nat.cast_ne_zero.2 (by omega))
+  have hrx : 1 - r = Real.exp (-(n * x)) := one_sub_eq_exp hn hr.2
   rw [← hnx] at hθ
   obtain ⟨S, hS⟩ := exists_centres hδ hΛ hr.2
   have hSD : (S : Set ℂ) ⊆ 𝔻 := fun a ha ↦ hΛ.subset ((hS a).1 ha).1
@@ -238,13 +232,14 @@ theorem exists_harmonicMeasure_le (hδ : 0 < δ) (hδ1 : δ < 1) (hα : 0 ≤ α
       intro hk z hz hzs
       have hkn : n - (k + 1) + 1 = n - k := by omega
       rw [pow_succ]
-      refine le_on_level_of_succ (j := n - (k + 1)) (K := K) (M := max 0 (1 - θ) ^ k) hΛ hL
-        (hUp Λ hΛ) (min_le_left _ _) (min_le_right _ _) hK₁ hK₂ hK₃ hβ (by linarith)
+      refine le_on_level_of_succ (j := n - (k + 1)) (K := K) (M := max 0 (1 - θ) ^ k) hΛ
+        (min_le_left _ _) (min_le_right _ _) (hK₁ Λ hΛ (hUp Λ hΛ)) (hK₂ Λ hΛ (hUp Λ hΛ))
+        (hK₃ Λ hΛ hL) hβ (by linarith)
         (by linarith) hK0 hK₂0 hS hx hr0 hrx (by omega) hu huc hbub
         (pow_nonneg (le_max_left _ _) _) (fun w hw hws ↦ ?_) z hz hzs
       rw [hkn] at hws
       exact ih (by omega) w hw hws
-  have h := hind n le_rfl 0 (subset_closure h0) (by simp [level])
+  have h := hind n le_rfl 0 (subset_closure h0) (by simp)
   refine h.trans ?_
   have hmax : max 0 (1 - θ) ≤ Real.exp (-θ) :=
     max_le (Real.exp_pos _).le (by linarith [Real.add_one_le_exp (-θ)])
@@ -256,10 +251,8 @@ theorem exists_harmonicMeasure_le (hδ : 0 < δ) (hδ1 : δ < 1) (hα : 0 ≤ α
 
 /-- The third part, start of the induction, on the last circle `|z| = r`. -/
 private theorem le_on_last_circle {β K₁ : ℝ}
-    (hΛ : SepBy δ Λ) (hUp : UpperSum Λ β C₀)
-    (hK₁ : ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₀ → ∀ s ∈ Ico (0 : ℝ) 1, ∀ z ∈ 𝔻,
-      ∀ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
-      ∑ a ∈ F, green a z ≤ β * max 0 (Real.log ((1 - ‖z‖) / (1 - s))) + K₁)
+    (hΛ : SepBy δ Λ)
+    (hK₁ : DiskSumLE Λ β δ₀ K₁)
     (hS : ∀ a, a ∈ S ↔ a ∈ Λ ∧ 1 / 2 < ‖a‖ ∧ ‖a‖ < r) (hr0 : 0 < r) (hr1 : r < 1)
     (hu : HarmonicOnNhd u (holes S r)) (huc : ContinuousOn u (closure (holes S r)))
     (hcirc : ∀ z ∈ closure (holes S r), ‖z‖ = 1 → u z = 1)
@@ -273,9 +266,9 @@ private theorem le_on_last_circle {β K₁ : ℝ}
   have hz1 : z ∈ 𝔻 := mem_ball_zero_iff.2 (by linarith)
   have hall : ∀ w ∈ closure (holes S r), 1 - A⁻¹ * ∑ a ∈ S, green a w ≤ u w := by
     refine le_on_holes hSD hr0 (harmonicOnNhd_const_sub_mul _ _
-      (harmonicOnNhd_sum_green hSD hr1 subset_rfl))
+      (harmonicOnNhd_sum_green_holes hSD hr1 subset_rfl))
       (continuousOn_const.sub (continuousOn_const.mul
-        (continuousOn_sum_green hSD hr1 subset_rfl))) hu huc (fun w hw h ↦ ?_)
+        (continuousOn_sum_green_holes hSD hr1 subset_rfl))) hu huc (fun w hw h ↦ ?_)
       (fun w hw h a ha haw ↦ ?_)
     · rw [sum_green_eq_zero (fun a ha ↦ hSD ha) h, hcirc w hw h, mul_zero, sub_zero]
     · rw [hbub w hw a ha haw, sub_nonpos, inv_mul_eq_div, one_le_div₀ hA0]
@@ -283,7 +276,7 @@ private theorem le_on_last_circle {β K₁ : ℝ}
       exact Finset.single_le_sum (f := fun b ↦ green b w)
         (fun b hb ↦ green_nonneg (hSD hb) (mem_closedBall_zero_iff.2 h.le)) ha
   have hfar : ∑ a ∈ S with ¬rho a z < δ₀, green a z ≤ K₁ := by
-    refine (hK₁ Λ hΛ hUp r ⟨hr0.le, hr1⟩ z hz1 _ fun a ha ↦ ?_).trans ?_
+    refine (hK₁ r ⟨hr0.le, hr1⟩ z hz1 _ fun a ha ↦ ?_).trans ?_
     · rw [Finset.mem_filter, not_lt] at ha
       exact ⟨hSΛ a ha.1, ((hS a).1 ha.1).2.2.le, ha.2⟩
     · rw [hzr, div_self (by linarith : 1 - r ≠ 0), Real.log_one, max_self, mul_zero, zero_add]
@@ -301,14 +294,9 @@ private theorem le_on_last_circle {β K₁ : ℝ}
 /-- The third part, the step from the circle `|z| = s_{j+1}` to the circle `|z| = s_j`: the
 function `V = ∑ c_a G_a` that is compared with `u`, evaluated on `|z| = s_j`. -/
 private theorem weighted_sum_le {j : ℕ} {β K₁ K₂ A κ : ℝ} {z : ℂ}
-    (hΛ : SepBy δ Λ) (hUp : UpperSum Λ β C₀) (hδ₀ : δ₀ ≤ 1 / 4)
-    (hK₁ : ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₀ → ∀ s ∈ Ico (0 : ℝ) 1, ∀ z ∈ 𝔻,
-      ∀ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
-      ∑ a ∈ F, green a z ≤ β * max 0 (Real.log ((1 - ‖z‖) / (1 - s))) + K₁)
-    (hK₂ : ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₀ → ∀ s' s : ℝ, 0 ≤ s' → s' ≤ s →
-      s < 1 → ∀ z ∈ 𝔻, ∀ F : Finset ℂ,
-      (∀ a ∈ F, a ∈ Λ ∧ s' < ‖a‖ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
-      ∑ a ∈ F, green a z ≤ β * Real.log ((1 - s') / (1 - s)) + K₂)
+    (hΛ : SepBy δ Λ) (hδ₀ : δ₀ ≤ 1 / 4)
+    (hK₁ : DiskSumLE Λ β δ₀ K₁)
+    (hK₂ : AnnulusSumLE Λ β δ₀ K₂)
     (hS : ∀ a, a ∈ S ↔ a ∈ Λ ∧ 1 / 2 < ‖a‖ ∧ ‖a‖ < r) (hx : 3 * Real.log 2 ≤ x)
     (hz : ‖z‖ = level x j) (hA0 : 0 < A) (hκ : κ ≤ 1 / 2)
     (hκA : β * x + (β * (Real.log 2 + Real.log 4) + K₁ + K₂) ≤ κ * A) :
@@ -337,7 +325,7 @@ private theorem weighted_sum_le {j : ℕ} {β K₁ K₂ A κ : ℝ} {z : ℂ}
     refine add_le_add (Finset.sum_le_sum_of_subset_of_nonneg
       (Finset.filter_subset_filter _ (Finset.filter_subset _ _))
       fun a ha _ ↦ hG a (Finset.mem_filter.1 ha).1) ?_
-    refine (hK₁ Λ hΛ hUp (1 - e' / 2) ⟨by linarith, by linarith⟩ z hz1 _ fun a ha ↦ ?_).trans ?_
+    refine (hK₁ (1 - e' / 2) ⟨by linarith, by linarith⟩ z hz1 _ fun a ha ↦ ?_).trans ?_
     · rw [Finset.mem_filter, hF, Finset.mem_filter, not_lt] at ha
       exact ⟨hSΛ a ha.1.1, ha.1.2, ha.2⟩
     · have h1 : (1 - ‖z‖) / (1 - (1 - e' / 2)) = (1 * e) / (1 / 2 * e') := by
@@ -349,7 +337,7 @@ private theorem weighted_sum_le {j : ℕ} {β K₁ K₂ A κ : ℝ} {z : ℂ}
         ring
       rw [h2, max_eq_right (add_nonneg hx0.le (Real.log_pos one_lt_two).le)]
   have hNle : ∑ a ∈ N, green a z ≤ β * Real.log 4 + K₂ := by
-    refine (hK₂ Λ hΛ hUp (1 - 2 * e') (1 - e' / 2) (by linarith) (by linarith) (by linarith)
+    refine (hK₂ (1 - 2 * e') (1 - e' / 2) (by linarith) (by linarith) (by linarith)
       z hz1 N fun a ha ↦ ?_).trans_eq ?_
     · rw [hN, Finset.mem_filter] at ha
       refine ⟨hSΛ a ha.1, ha.2.2, ha.2.1, le_of_not_gt fun h ↦ ?_⟩
@@ -383,8 +371,7 @@ private theorem one_le_weighted_sum {n j : ℕ} {A : ℝ} {a z : ℂ} {F : Finse
   have hx0 : 0 < x := by linarith [Real.log_pos one_lt_two]
   set e' := Real.exp (-(((j + 1 : ℕ) : ℝ) * x))
   have he'0 : 0 < e' := Real.exp_pos _
-  have he'8 : e' ≤ 1 / 8 := (exp_level_succ_le hx j).trans
-    (div_le_div_of_nonneg_right (exp_level_le_one hx0.le j) (by norm_num))
+  have he'8 : e' ≤ 1 / 8 := exp_level_succ_le_eighth hx j
   have hre : 1 - r ≤ e' := hr ▸ exp_level_anti hx0.le hn
   have hze : ‖z‖ ≤ 1 - e' := hz
   have hz1 : z ∈ 𝔻 := mem_ball_zero_iff.2 (by linarith)
@@ -402,14 +389,9 @@ private theorem one_le_weighted_sum {n j : ℕ} {A : ℝ} {a z : ℂ} {F : Finse
 /-- One step of the third part: the bound `m (1 - g / (A (1 - κ)))` on the circle
 `|z| = s_{j+1}` gives the bound with `m (1 - κ)` on the circle `|z| = s_j`. -/
 private theorem ge_on_level_of_succ {n j : ℕ} {β K₁ K₂ A κ m : ℝ}
-    (hΛ : SepBy δ Λ) (hUp : UpperSum Λ β C₀) (hδ₀ : δ₀ ≤ 1 / 4)
-    (hK₁ : ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₀ → ∀ s ∈ Ico (0 : ℝ) 1, ∀ z ∈ 𝔻,
-      ∀ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
-      ∑ a ∈ F, green a z ≤ β * max 0 (Real.log ((1 - ‖z‖) / (1 - s))) + K₁)
-    (hK₂ : ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₀ → ∀ s' s : ℝ, 0 ≤ s' → s' ≤ s →
-      s < 1 → ∀ z ∈ 𝔻, ∀ F : Finset ℂ,
-      (∀ a ∈ F, a ∈ Λ ∧ s' < ‖a‖ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
-      ∑ a ∈ F, green a z ≤ β * Real.log ((1 - s') / (1 - s)) + K₂)
+    (hΛ : SepBy δ Λ) (hδ₀ : δ₀ ≤ 1 / 4)
+    (hK₁ : DiskSumLE Λ β δ₀ K₁)
+    (hK₂ : AnnulusSumLE Λ β δ₀ K₂)
     (hS : ∀ a, a ∈ S ↔ a ∈ Λ ∧ 1 / 2 < ‖a‖ ∧ ‖a‖ < r) (hx : 3 * Real.log 2 ≤ x)
     (hr0 : 0 < r) (hr : 1 - r = Real.exp (-(n * x))) (hn : j + 1 ≤ n)
     (hu : HarmonicOnNhd u (holes S r)) (huc : ContinuousOn u (closure (holes S r)))
@@ -424,8 +406,7 @@ private theorem ge_on_level_of_succ {n j : ℕ} {β K₁ K₂ A κ m : ℝ}
   have hx0 : 0 < x := by linarith [Real.log_pos one_lt_two]
   set e' := Real.exp (-(((j + 1 : ℕ) : ℝ) * x)) with he'
   have he'0 : 0 < e' := Real.exp_pos _
-  have he'8 : e' ≤ 1 / 8 := (exp_level_succ_le hx j).trans
-    (div_le_div_of_nonneg_right (exp_level_le_one hx0.le j) (by norm_num))
+  have he'8 : e' ≤ 1 / 8 := exp_level_succ_le_eighth hx j
   have hlevel : level x (j + 1) = 1 - e' := rfl
   have hr1 : r < 1 := by linarith [Real.exp_pos (-(n * x))]
   have hSΛ : ∀ a ∈ S, a ∈ Λ := fun a ha ↦ ((hS a).1 ha).1
@@ -443,10 +424,10 @@ private theorem ge_on_level_of_succ {n j : ℕ} {β K₁ K₂ A κ m : ℝ}
   have hc0 : ∀ a, 0 ≤ c a := fun a ↦ (inv_nonneg.2 hA0.le).trans (hcA a)
   set V : ℂ → ℝ := fun z ↦ ∑ a ∈ F, c a * green a z
   have hVh : HarmonicOnNhd V (holes S r) := harmonicOnNhd_sum_mul F c fun a ha ↦ by
-    simpa using harmonicOnNhd_sum_green hSD hr1 (Finset.singleton_subset_iff.2 (hFS ha))
+    simpa using harmonicOnNhd_sum_green_holes hSD hr1 (Finset.singleton_subset_iff.2 (hFS ha))
   have hVc : ContinuousOn V (closure (holes S r)) :=
     continuousOn_finsetSum _ fun a ha ↦ continuousOn_const.mul <| by
-      simpa using continuousOn_sum_green hSD hr1 (Finset.singleton_subset_iff.2 (hFS ha))
+      simpa using continuousOn_sum_green_holes hSD hr1 (Finset.singleton_subset_iff.2 (hFS ha))
   have hVG : ∀ z : ℂ, ‖z‖ ≤ 1 → ∀ a ∈ F, 0 ≤ c a * green a z := fun z hz a ha ↦
     mul_nonneg (hc0 a) (green_nonneg (hSD (hFS ha)) (mem_closedBall_zero_iff.2 hz))
   have hcmp := le_on_holes_level (s := level x (j + 1)) (u := fun z ↦ m - m * V z) (v := u)
@@ -463,7 +444,7 @@ private theorem ge_on_level_of_succ {n j : ℕ} {β K₁ K₂ A κ m : ℝ}
       rw [hc]
       dsimp only
       split_ifs <;> ring
-    have hVle := weighted_sum_le hΛ hUp hδ₀ hK₁ hK₂ hS hx hz₀s hA0 hκ hκA
+    have hVle := weighted_sum_le hΛ hδ₀ hK₁ hK₂ hS hx hz₀s hA0 hκ hκA
     rw [← he', ← hF, ← hVsplit] at hVle
     have h1 := mul_le_mul_of_nonneg_left hVle hm
     have h2 : ∀ g : ℝ, m * (1 - κ) * (1 - g / (A * (1 - κ))) = m - m * (κ + g / A) :=
@@ -564,18 +545,12 @@ theorem exists_harmonicMeasure_ge (hδ : 0 < δ) (hδ1 : δ < 1) (hβ : 0 ≤ β
   refine ⟨r₀, hr₀, fun r hr Λ hΛ hUp ↦ ?_⟩
   have hr12 : 1 / 2 < r := hr₀.1.trans hr.1
   have hr0 : 0 < r := by linarith
-  have h1r : 0 < 1 - r := by linarith [hr.2]
   obtain ⟨hA0, hx, hκ, hpow⟩ := hA₀ _ (hr₀A r hr)
   set A := Real.log (1 / (1 - r)) with hAdef
   have hA : -Real.log (1 - r) = A := by rw [hAdef, one_div, Real.log_inv]
-  set x := A / n with hxdef
+  set x := A / n
   have hx0 : 0 < x := by linarith [Real.log_pos one_lt_two]
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have hnx : (n : ℝ) * x = A := by
-    rw [hxdef]
-    field_simp
-  have hrx : 1 - r = Real.exp (-(n * x)) := by
-    rw [hnx, ← hA, neg_neg, Real.exp_log h1r]
+  have hrx : 1 - r = Real.exp (-(n * x)) := one_sub_eq_exp hn hr.2
   set κ := (β * x + C) / A with hκdef
   have hκA : κ * A = β * x + C := by rw [hκdef, div_mul_cancel₀ _ hA0.ne']
   have hκ0 : 0 ≤ κ := div_nonneg (add_nonneg (mul_nonneg hβ hx0.le) hC0) hA0.le
@@ -585,9 +560,6 @@ theorem exists_harmonicMeasure_ge (hδ : 0 < δ) (hδ1 : δ < 1) (hβ : 0 ≤ β
   obtain ⟨u, hu, huc, -, hcirc, hbub, hω⟩ := exists_holes_solution hSD hr0 hr.2
   have h0 := zero_mem_holes (fun a ha ↦ ((hS a).1 ha).2.1) hr12
   rw [hω 0 h0]
-  have hlast : level x n = r := by
-    rw [level, ← hrx]
-    ring
   have hind : ∀ k ≤ n, ∀ z ∈ closure (holes S r), ‖z‖ = level x (n - k) →
       (1 - κ) ^ (k + 1) * (1 - (∑ a ∈ S with rho a z < δ₀, green a z) / (A * (1 - κ))) ≤
         u z := by
@@ -595,24 +567,24 @@ theorem exists_harmonicMeasure_ge (hδ : 0 < δ) (hδ1 : δ < 1) (hβ : 0 ≤ β
     induction k with
     | zero =>
       intro _ z hz hzs
-      rw [Nat.sub_zero, hlast] at hzs
+      rw [Nat.sub_zero, level_eq hrx] at hzs
       rw [zero_add, pow_one]
       have hK₁κ : K₁ / A ≤ κ := by
         refine div_le_div_of_nonneg_right ?_ hA0.le
         have := mul_nonneg hβ hx0.le
         linarith
-      exact le_on_last_circle hΛ hUp hK₁ hS hr0 hr.2 hu huc hcirc hbub
+      exact le_on_last_circle hΛ (hK₁ Λ hΛ hUp) hS hr0 hr.2 hu huc hcirc hbub
         hA hA0 hK₁κ (by linarith) z hz hzs
     | succ k ih =>
       intro hk z hz hzs
       have hkn : n - (k + 1) + 1 = n - k := by omega
       rw [pow_succ]
-      refine ge_on_level_of_succ (j := n - (k + 1)) hΛ hUp hδ₀' hK₁ hK₂ hS
-        hx hr0 hrx (by omega) hu huc hbub hA hA0 hκ0 hκ (hκA.symm.le)
+      refine ge_on_level_of_succ (j := n - (k + 1)) hΛ hδ₀' (hK₁ Λ hΛ hUp)
+        (hK₂ Λ hΛ hUp) hS hx hr0 hrx (by omega) hu huc hbub hA hA0 hκ0 hκ (hκA.symm.le)
         (pow_nonneg (by linarith) _) (fun w hw hws ↦ ?_) z hz hzs
       rw [hkn] at hws
       exact ih (by omega) w hw hws
-  have h := hind n le_rfl 0 (subset_closure h0) (by simp [level])
+  have h := hind n le_rfl 0 (subset_closure h0) (by simp)
   have hg : (S.filter fun a ↦ rho a 0 < δ₀) = ∅ := by
     refine Finset.filter_eq_empty_iff.2 fun a ha h ↦ ?_
     rw [rho_zero_right] at h

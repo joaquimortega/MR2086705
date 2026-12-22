@@ -13,6 +13,17 @@ public import HarmonicMeasureDensities.Sums
 
 Theorem 2.1, the series form (2.2) of the condition, and the application to the question of Akeroyd
 mentioned in the introduction.
+
+## Implementation notes
+
+* (2.1) ⟺ (2.2): the integral is split at `1 - K⁻¹`; both `lintegral`s over the blocks
+  `[1 - K⁻ʲ, 1 - K⁻ʲ⁻¹)` are compared with `log K / log (1 / φ)` at the endpoints.
+* The summations over annuli (for the Green function and for the lengths of the bubbles) are one
+  lemma, `summable_of_dyadic_le`.
+* Sufficiency: the radius `s` of the circle is chosen with `s ≠ |a|` for all `a ∈ Λ` (because of the
+  junk value `green a a = 0`). The finitely many first terms are bounded on the circle by the
+  explicit estimate `1 - ρ(a, z)² ≤ 4 (1 - |z|) / (1 - |a|)`, instead of a compactness argument.
+* Necessity: the same estimate gives (†), with `K = max (16 / (1 - r₀)) (32 / ((1 - r₀) c₁))`.
 -/
 
 @[expose] public noncomputable section
@@ -25,7 +36,7 @@ namespace HMD
 variable {Λ : Set ℂ} {φ : ℝ → ℝ} {c : ℝ}
 
 /-- `log (1 / φ)` is bounded below by a positive constant on `(0, 1)`. -/
-private theorem exists_le_log_inv (hφ : IsRadiusFunction φ) :
+private theorem exists_le_log_one_div (hφ : IsRadiusFunction φ) :
     ∃ m : ℝ, 0 < m ∧ ∀ t ∈ Ioo (0 : ℝ) 1, m ≤ Real.log (1 / φ t) := by
   obtain ⟨c, hc, h⟩ := hφ.bound
   have hhalf : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1 := by norm_num
@@ -34,12 +45,14 @@ private theorem exists_le_log_inv (hφ : IsRadiusFunction φ) :
   rw [one_div, Real.log_inv]
   exact neg_le_neg (Real.log_le_log (hφ.pos t ht) (h t ht))
 
-private theorem log_inv_pos (hφ : IsRadiusFunction φ) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
+/-- `log (1 / φ)` is positive on `(0, 1)`. -/
+private theorem log_one_div_pos (hφ : IsRadiusFunction φ) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
     0 < Real.log (1 / φ t) := by
-  obtain ⟨m, hm, h⟩ := exists_le_log_inv hφ
+  obtain ⟨m, hm, h⟩ := exists_le_log_one_div hφ
   exact hm.trans_le (h t ht)
 
-private theorem monotoneOn_log_inv (hφ : IsRadiusFunction φ) :
+/-- `log (1 / φ)` is nondecreasing on `(0, 1)`. -/
+private theorem monotoneOn_log_one_div (hφ : IsRadiusFunction φ) :
     MonotoneOn (fun t ↦ Real.log (1 / φ t)) (Ioo 0 1) := by
   intro x hx y hy hxy
   simp only [one_div, Real.log_inv]
@@ -53,10 +66,12 @@ private theorem one_sub_inv_pow_mem {K : ℝ} (hK : 1 < K) (j : ℕ) :
   have h3 : 0 < (K ^ (j + 1))⁻¹ := inv_pos.2 (one_pos.trans h1)
   exact ⟨by linarith, by linarith⟩
 
+/-- The points `1 - K⁻ʲ` are nondecreasing in `j`. -/
 private theorem monotone_one_sub_inv_pow {K : ℝ} (hK : 1 < K) :
     Monotone fun j : ℕ ↦ 1 - (K ^ j)⁻¹ := fun _ _ h ↦
   sub_le_sub_left (inv_anti₀ (pow_pos (one_pos.trans hK) _) (pow_le_pow_right₀ hK.le h)) 1
 
+/-- The points `1 - K⁻ʲ` tend to `1`. -/
 private theorem exists_lt_one_sub_inv_pow {K x : ℝ} (hK : 1 < K) (hx : x < 1) :
     ∃ n : ℕ, x < 1 - (K ^ n)⁻¹ := by
   obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (sub_pos.2 hx) (inv_lt_one_of_one_lt₀ hK)
@@ -99,7 +114,7 @@ private theorem integrableOn_Ico_iff_summable (hφ : IsRadiusFunction φ) {K : �
   set b : ℕ → ℝ := fun j ↦ 1 / Real.log (1 / φ (s (j + 1)))
   have hmem : ∀ j, s (j + 1) ∈ Ioo (0 : ℝ) 1 := one_sub_inv_pow_mem hK
   have hmono : Monotone s := monotone_one_sub_inv_pow hK
-  have hL : ∀ j, 0 < Real.log (1 / φ (s (j + 1))) := fun j ↦ log_inv_pos hφ (hmem j)
+  have hL : ∀ j, 0 < Real.log (1 / φ (s (j + 1))) := fun j ↦ log_one_div_pos hφ (hmem j)
   have hb0 : ∀ j, 0 ≤ b j := fun j ↦ (one_div_pos.2 (hL j)).le
   have hlK : 0 < Real.log K := Real.log_pos hK
   have hunion : (⋃ j, Ico (s (j + 1)) (s (j + 1 + 1))) = Ico (s 1) 1 := by
@@ -108,7 +123,6 @@ private theorem integrableOn_Ico_iff_summable (hφ : IsRadiusFunction φ) {K : �
     have hex : ∃ n, t < s (n + 1 + 1) := by
       obtain ⟨n, hn⟩ := exists_lt_one_sub_inv_pow hK ht.2
       exact ⟨n, hn.trans_le (hmono (show n ≤ n + 1 + 1 by lia))⟩
-    classical
     refine mem_iUnion.2 ⟨Nat.find hex, ?_, Nat.find_spec hex⟩
     cases h : Nat.find hex with
     | zero => exact ht.1
@@ -122,10 +136,10 @@ private theorem integrableOn_Ico_iff_summable (hφ : IsRadiusFunction φ) {K : �
       simp only [one_div, mul_inv_rev]
     have h1 : 0 ≤ (1 - t)⁻¹ := inv_nonneg.2 (sub_nonneg.2 ht01.2.le)
     rw [hft]
-    exact ⟨mul_le_mul_of_nonneg_right (one_div_le_one_div_of_le (log_inv_pos hφ ht01)
-        (monotoneOn_log_inv hφ ht01 (hmem (j + 1)) ht.2.le)) h1,
+    exact ⟨mul_le_mul_of_nonneg_right (one_div_le_one_div_of_le (log_one_div_pos hφ ht01)
+        (monotoneOn_log_one_div hφ ht01 (hmem (j + 1)) ht.2.le)) h1,
       mul_le_mul_of_nonneg_right (one_div_le_one_div_of_le (hL j)
-        (monotoneOn_log_inv hφ (hmem j) ht01 ht.1)) h1⟩
+        (monotoneOn_log_one_div hφ (hmem j) ht01 ht.1)) h1⟩
   have hconst : ∀ (j : ℕ) (β : ℝ), 0 ≤ β →
       ∫⁻ t in Ico (s (j + 1)) (s (j + 1 + 1)), ENNReal.ofReal (β * (1 - t)⁻¹) =
         ENNReal.ofReal (Real.log K) * ENNReal.ofReal β := by
@@ -148,7 +162,7 @@ private theorem integrableOn_Ico_iff_summable (hφ : IsRadiusFunction φ) {K : �
   have hf0 : 0 ≤ᵐ[volume.restrict (Ico (s 1) 1)] f := by
     refine (ae_restrict_iff' measurableSet_Ico).2 (.of_forall fun t ht ↦ ?_)
     have ht01 : t ∈ Ioo (0 : ℝ) 1 := ⟨(hmem 0).1.trans_le ht.1, ht.2⟩
-    exact one_div_nonneg.2 (mul_nonneg (sub_nonneg.2 ht.2.le) (log_inv_pos hφ ht01).le)
+    exact one_div_nonneg.2 (mul_nonneg (sub_nonneg.2 ht.2.le) (log_one_div_pos hφ ht01).le)
   change Integrable f (volume.restrict (Ico (s 1) 1)) ↔ Summable b
   rw [Integrable, and_iff_right hmeas, hasFiniteIntegral_iff_ofReal hf0, hI]
   constructor
@@ -173,13 +187,13 @@ theorem integrableOn_iff_summable (hφ : IsRadiusFunction φ) {K : ℝ} (hK : 1 
   set f : ℝ → ℝ := fun t ↦ 1 / ((1 - t) * Real.log (1 / φ t)) with hf
   have hmeas : AEStronglyMeasurable f (volume.restrict (Ioo 0 1)) := by
     have hL : AEMeasurable (fun t ↦ Real.log (1 / φ t)) (volume.restrict (Ioo (0 : ℝ) 1)) :=
-      aemeasurable_restrict_of_monotoneOn measurableSet_Ioo (monotoneOn_log_inv hφ)
+      aemeasurable_restrict_of_monotoneOn measurableSet_Ioo (monotoneOn_log_one_div hφ)
     exact (aemeasurable_const.div
       ((aemeasurable_const.sub aemeasurable_id).mul hL)).aestronglyMeasurable
   have hsplit : Ioo (0 : ℝ) 1 = Ioo 0 s ∪ Ico s 1 := (Ioo_union_Ico_eq_Ioo hs01.1 hs01.2.le).symm
   have hsub : Ico s 1 ⊆ Ioo (0 : ℝ) 1 := fun t ht ↦ ⟨hs01.1.trans_le ht.1, ht.2⟩
   have hfirst : IntegrableOn f (Ioo 0 s) := by
-    obtain ⟨m, hm, hle⟩ := exists_le_log_inv hφ
+    obtain ⟨m, hm, hle⟩ := exists_le_log_one_div hφ
     have hs1 : 0 < 1 - s := sub_pos.2 hs01.2
     refine IntegrableOn.of_bound measure_Ioo_lt_top
       (hmeas.mono_set (Ioo_subset_Ioo_right hs01.2.le)) (1 / ((1 - s) * m)) ?_
@@ -247,22 +261,14 @@ private theorem exists_le_norm_of_ne_zero (hΛ : IsSeparatedSeq Λ) :
     ∃ m : ℝ, 0 < m ∧ ∀ a ∈ Λ, a ≠ 0 → m ≤ ‖a‖ := by
   have hfin : {a | a ∈ Λ ∩ closedBall 0 (1 / 2) ∧ a ≠ 0}.Finite :=
     (hΛ.finite_inter_closedBall (by norm_num)).subset fun _ h ↦ h.1
-  have h : ∀ T : Set ℂ, T.Finite → (∀ a ∈ T, a ≠ 0) → ∃ m : ℝ, 0 < m ∧ ∀ a ∈ T, m ≤ ‖a‖ := by
-    intro T hT
-    refine hT.induction_on (motive := fun T _ ↦ (∀ a ∈ T, a ≠ 0) →
-      ∃ m : ℝ, 0 < m ∧ ∀ a ∈ T, m ≤ ‖a‖) _ (fun _ ↦ ⟨1, one_pos, by simp⟩) ?_
-    intro x T _ _ ih hne
-    obtain ⟨m, hm, hle⟩ := ih fun a ha ↦ hne a (mem_insert_of_mem x ha)
-    refine ⟨min m ‖x‖, lt_min hm (norm_pos_iff.2 (hne x (mem_insert x T))), fun a ha ↦ ?_⟩
-    rcases mem_insert_iff.1 ha with rfl | ha
-    · exact min_le_right _ _
-    · exact (min_le_left _ _).trans (hle a ha)
-  obtain ⟨m, hm, hle⟩ := h _ hfin fun a ha ↦ ha.2
+  obtain ⟨m, hm, hsub⟩ := isOpen_iff.1 hfin.isClosed.isOpen_compl 0 fun h ↦ h.2 rfl
   refine ⟨min m (1 / 2), lt_min hm (by norm_num), fun a ha ha0 ↦ ?_⟩
   rcases le_or_gt ‖a‖ (1 / 2) with h2 | h2
-  · exact (min_le_left _ _).trans (hle a ⟨⟨ha, mem_closedBall_zero_iff.2 h2⟩, ha0⟩)
+  · exact (min_le_left _ _).trans (not_lt.1 fun h ↦ hsub (mem_ball_zero_iff.2 h)
+      ⟨⟨ha, mem_closedBall_zero_iff.2 h2⟩, ha0⟩)
   · exact (min_le_right _ _).trans h2.le
 
+/-- The moduli of the nonzero centres lie in `(0, 1)`. -/
 private theorem norm_mem_Ioo (hΛ : Λ ⊆ 𝔻) (h0 : (0 : ℂ) ∉ Λ) {a : ℂ} (ha : a ∈ Λ) :
     ‖a‖ ∈ Ioo (0 : ℝ) 1 :=
   ⟨norm_pos_iff.2 (ne_of_mem_of_not_mem ha h0), mem_ball_zero_iff.1 (hΛ ha)⟩
@@ -272,7 +278,7 @@ theorem summable_green_zero (hΛ : IsSeparatedSeq Λ) (h0 : (0 : ℂ) ∉ Λ) (h
     (hI : IntegrableOn (fun t ↦ 1 / ((1 - t) * Real.log (1 / φ t))) (Ioo 0 1)) :
     Summable fun a : Λ ↦ green a 0 / Real.log (1 / φ ‖(a : ℂ)‖) := by
   obtain ⟨m, hm, hm'⟩ := exists_le_norm_of_ne_zero hΛ
-  obtain ⟨M, hM, hM'⟩ := exists_le_log_inv hφ
+  obtain ⟨M, hM, hM'⟩ := exists_le_log_one_div hφ
   have hb := (integrableOn_iff_summable hφ one_lt_two).1 hI
   set w : ℕ → ℝ := fun j ↦
     if j = 0 then 1 / M else 1 / Real.log (1 / φ (1 - (2 ^ j)⁻¹))
@@ -282,16 +288,16 @@ theorem summable_green_zero (hΛ : IsSeparatedSeq Λ) (h0 : (0 : ℂ) ∉ Λ) (h
     rintro (_ | j)
     · exact (one_div_pos.2 hM).le
     · rw [hwsucc]
-      exact (one_div_pos.2 (log_inv_pos hφ (one_sub_inv_pow_mem one_lt_two j))).le
+      exact (one_div_pos.2 (log_one_div_pos hφ (one_sub_inv_pow_mem one_lt_two j))).le
   have hw : Summable w :=
     (summable_nat_add_iff 1).1 (hb.congr fun j ↦ (hwsucc j).symm)
   refine summable_of_dyadic_le (g := fun a ↦ green a 0 / Real.log (1 / φ ‖a‖)) hΛ
     (fun a ha ↦ ?_) (w := fun j ↦ m⁻¹ * w j)
     (fun j ↦ mul_nonneg (inv_nonneg.2 hm.le) (hw0 j)) (hw.mul_left _) fun a ha j hj _ ↦ ?_
   · exact div_nonneg (green_nonneg (hΛ.subset ha) (by simp))
-      (log_inv_pos hφ (norm_mem_Ioo hΛ.subset h0 ha)).le
+      (log_one_div_pos hφ (norm_mem_Ioo hΛ.subset h0 ha)).le
   have ha01 := norm_mem_Ioo hΛ.subset h0 ha
-  have hL := log_inv_pos hφ ha01
+  have hL := log_one_div_pos hφ ha01
   have hma : m ≤ ‖a‖ := hm' a ha (ne_of_mem_of_not_mem ha h0)
   have hG : green a 0 ≤ (2 ^ j)⁻¹ * m⁻¹ := by
     rw [green, rho_zero_right]
@@ -308,19 +314,16 @@ theorem summable_green_zero (hΛ : IsSeparatedSeq Λ) (h0 : (0 : ℂ) ∉ Λ) (h
     | succ n =>
       rw [hwsucc]
       have hs := one_sub_inv_pow_mem one_lt_two n
-      exact one_div_le_one_div_of_le (log_inv_pos hφ hs) (monotoneOn_log_inv hφ hs ha01 hj)
+      exact one_div_le_one_div_of_le (log_one_div_pos hφ hs) (monotoneOn_log_one_div hφ hs ha01 hj)
   rw [div_eq_mul_one_div, ← mul_assoc]
   exact mul_le_mul hG hinv (one_div_nonneg.2 hL.le) (by positivity)
 
-private theorem one_sub_rho_sq_le {a z : ℂ} (ha : a ∈ 𝔻) (hz : z ∈ 𝔻) :
+/-- `1 - ρ(a, z)² ≤ 4 (1 - |z|) / (1 - |a|)`. -/
+private theorem one_sub_rho_sq_le_div {a z : ℂ} (ha : a ∈ 𝔻) (hz : z ∈ 𝔻) :
     1 - rho a z ^ 2 ≤ 4 * (1 - ‖z‖) / (1 - ‖a‖) := by
   have ha1 : ‖a‖ < 1 := mem_ball_zero_iff.1 ha
   have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.1 hz
-  have ha0 := norm_nonneg a
-  have hd : 1 - ‖a‖ ≤ ‖1 - z * conj a‖ := by
-    refine le_trans ?_ (norm_sub_norm_le _ _)
-    rw [norm_one, norm_mul, norm_conj]
-    exact sub_le_sub_left (mul_le_of_le_one_left ha0 hz1.le) 1
+  have hd := one_sub_norm_le_norm_one_sub_mul_conj (ball_subset_closedBall hz) a
   have h1a : 0 < 1 - ‖a‖ := sub_pos.2 ha1
   have hz2 : 0 ≤ 1 - ‖z‖ ^ 2 := (TauCeti.one_sub_sq_norm_pos_of_norm_lt_one hz1).le
   have ha2 : 0 ≤ 1 - ‖a‖ ^ 2 := (TauCeti.one_sub_sq_norm_pos_of_norm_lt_one ha1).le
@@ -341,13 +344,13 @@ private theorem one_sub_rho_sq_le {a z : ℂ} (ha : a ∈ 𝔻) (hz : z ∈ 𝔻
 private theorem green_le_of_near_sphere {a z : ℂ} (ha : a ∈ 𝔻) (hz : z ∈ 𝔻)
     (h : 4 * (1 - ‖z‖) / (1 - ‖a‖) ≤ 1 / 2) :
     green a z ≤ 8 * (1 - ‖z‖) / (1 - ‖a‖) := by
-  have h1 := (one_sub_rho_sq_le ha hz).trans h
+  have h1 := (one_sub_rho_sq_le_div ha hz).trans h
   have h2 : (1 / 2 : ℝ) ≤ rho a z := by
     have := rho_nonneg a z
     nlinarith
   refine (green_le_of_le_rho ha hz (by norm_num) h2).trans ?_
   calc (1 - rho a z ^ 2) / (1 / 2) = 2 * (1 - rho a z ^ 2) := by ring
-    _ ≤ 2 * (4 * (1 - ‖z‖) / (1 - ‖a‖)) := by linarith [one_sub_rho_sq_le ha hz]
+    _ ≤ 2 * (4 * (1 - ‖z‖) / (1 - ‖a‖)) := by linarith [one_sub_rho_sq_le_div ha hz]
     _ = 8 * (1 - ‖z‖) / (1 - ‖a‖) := by ring
 
 /-- The circle average of the Green function is at most its value at the centre. -/
@@ -363,8 +366,7 @@ private theorem lintegral_green_circle_le {a : ℂ} (ha : a ∈ 𝔻) (ha0 : a �
   have hden : ∀ z ∈ closedBall (0 : ℂ) |s|, 1 - conj a * z ≠ 0 := by
     intro z hz
     rw [abs_of_pos hs] at hz
-    exact TauCeti.one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
-      ((mem_closedBall_zero_iff.1 hz).trans hs1.le) (mem_ball_zero_iff.1 ha)
+    exact one_sub_conj_mul_ne_zero ha (closedBall_subset_closedBall hs1.le hz)
   set f : ℂ → ℝ := fun z ↦ Real.log ‖1 - conj a * z‖ with hf
   set g : ℂ → ℝ := fun z ↦ Real.log ‖z - a‖ with hg
   have hfh : HarmonicOnNhd f (closedBall 0 |s|) := fun z hz ↦
@@ -481,7 +483,7 @@ theorem exists_harmonicMeasure_pos (hΛ : IsSeparatedSeq Λ) (h0 : (0 : ℂ) ∉
   obtain ⟨c, hc, hbd⟩ := hφ.bound
   have h01 : ∀ a ∈ Λ, ‖a‖ ∈ Ioo (0 : ℝ) 1 := fun a ha ↦ norm_mem_Ioo hΛ.subset h0 ha
   set L : Λ → ℝ := fun a ↦ Real.log (1 / φ ‖(a : ℂ)‖)
-  have hL : ∀ a, 0 < L a := fun a ↦ log_inv_pos hφ (h01 a a.property)
+  have hL : ∀ a, 0 < L a := fun a ↦ log_one_div_pos hφ (h01 a a.property)
   have : Countable Λ := hΛ.countable.to_subtype
   have hsum := summable_green_zero hΛ h0 hφ hI
   obtain ⟨F, hF⟩ := ((tendsto_tsum_compl_atTop_zero fun a : Λ ↦ green a 0 / L a).eventually_lt_const
@@ -542,20 +544,14 @@ private theorem necessity_step {S : Set ℂ} {r : ℂ → ℝ} {a : ℂ} {u : �
   have hcl : closure D ⊆ closure (champagne S r) := closure_mono inter_subset_left
   have hclσ : closure D ⊆ closedBall 0 σ :=
     closure_minimal (inter_subset_right.trans ball_subset_closedBall) isClosed_closedBall
-  have hne : ∀ z ∈ closure D, a ≠ z := by
-    rintro z hz rfl
-    have h := le_rho_of_mem_closure hS.subset ha (hcl hz)
-    rw [rho_self] at h
-    exact (hr0 a ha).not_ge h
-  have hsub1 : closure D ⊆ closedBall (0 : ℂ) 1 \ {a} := fun z hz ↦
-    ⟨closedBall_subset_closedBall hσ.le (hclσ hz), (hne z hz).symm⟩
+  have hsub1 : closure D ⊆ closedBall (0 : ℂ) 1 \ {a} :=
+    hcl.trans (closure_champagne_subset_sdiff hS.subset ha (hr0 a ha))
   set w : ℂ → ℝ := fun z ↦ M * (1 - (green a z - c₁ / 2) / L) with hw
   have hwh : HarmonicOnNhd w D := by
     have h : HarmonicOnNhd (fun z ↦ (M * (1 + c₁ / 2 / L)) - (M / L) • green a z) D := by
       refine HarmonicOnNhd.sub (fun _ _ ↦ harmonicAt_const _)
         (HarmonicOnNhd.const_smul (c := M / L) fun z hz ↦ ?_)
-      exact harmonicOnNhd_green haD z
-        ⟨(mem_champagne.1 hz.1).1, (hne z (subset_closure hz)).symm⟩
+      exact harmonicOnNhd_green haD z (champagne_subset_sdiff ha (hr0 a ha) hz.1)
     have e : w = fun z ↦ (M * (1 + c₁ / 2 / L)) - (M / L) • green a z := by
       funext z
       simp only [hw, smul_eq_mul]
@@ -625,17 +621,11 @@ private theorem exists_scale {r₀ : ℝ} (hr₀ : 0 < r₀) (hr₀1 : r₀ < 1)
   have hej : (K ^ j)⁻¹ = K * e := by
     rw [he, pow_succ, mul_inv, mul_comm (K ^ j)⁻¹, mul_inv_cancel_left₀ hK0.ne']
   have h1a : K * d / 2 * e ≤ 1 - ‖a‖ := by
-    have h := one_sub_norm_ge hz₀ ha
-    rw [rho_comm] at h
-    refine le_trans ?_ h
-    have h2 : d / 2 ≤ (1 - rho a z₀) / (1 + rho a z₀) :=
-      div_le_div₀ (by linarith) (by linarith) (by linarith [rho_nonneg a z₀]) (by linarith)
+    have h := one_sub_norm_mul_half_le hz₀ ha (rho_comm a z₀ ▸ hρ) hr₀1.le
     have h3 : K * e ≤ 1 - ‖z₀‖ := by
       rw [← hej]
       linarith
-    calc K * d / 2 * e = (K * e) * (d / 2) := by ring
-      _ ≤ (1 - ‖z₀‖) * ((1 - rho a z₀) / (1 + rho a z₀)) :=
-        mul_le_mul h3 h2 (by positivity) ((mul_pos hK0 he0).le.trans h3)
+    linarith [mul_le_mul_of_nonneg_right h3 (half_pos hd0).le]
   have h1a0 : 0 < 1 - ‖a‖ := sub_pos.2 (mem_ball_zero_iff.1 ha)
   refine ⟨?_, fun z hzD hzn ↦ ?_⟩
   · have : e < K * d / 2 * e := lt_mul_of_one_lt_left he0 (by linarith)
@@ -667,7 +657,7 @@ private theorem exists_radius_bound (hΛ : Λ ⊆ 𝔻) (hφ : IsRadiusFunction 
     intro a ha ha0
     have h01 : ‖a‖ ∈ Ioo (0 : ℝ) 1 := ⟨norm_pos_iff.2 ha0, mem_ball_zero_iff.1 (hΛ ha)⟩
     refine ⟨hφ.pos _ h01, hbd _ h01, fun σ hσ h ↦ ?_⟩
-    have := monotoneOn_log_inv hφ h01 hσ h.le
+    have := monotoneOn_log_one_div hφ h01 hσ h.le
     refine le_trans ?_ this
     simp only [one_div, Real.log_inv, le_refl]
   by_cases h : (0 : ℂ) ∈ Λ
@@ -703,7 +693,7 @@ theorem harmonicMeasure_eq_zero_of_not_integrableOn (hΛ : IsUniformlyDense Λ)
   set σ : ℕ → ℝ := fun j ↦ 1 - (K ^ j)⁻¹
   have hσ01 : ∀ j, σ (j + 1) ∈ Ioo (0 : ℝ) 1 := one_sub_inv_pow_mem hK
   set b : ℕ → ℝ := fun j ↦ 1 / Real.log (1 / φ (σ (j + 1))) with hb
-  have hL : ∀ j, 0 < Real.log (1 / φ (σ (j + 1))) := fun j ↦ log_inv_pos hφ (hσ01 j)
+  have hL : ∀ j, 0 < Real.log (1 / φ (σ (j + 1))) := fun j ↦ log_one_div_pos hφ (hσ01 j)
   have hb0 : ∀ j, 0 ≤ b j := fun j ↦ (one_div_pos.2 (hL j)).le
   have hdiv : ¬ Summable b := fun h ↦ hI ((integrableOn_iff_summable hφ hK).2 h)
   have hzD : z ∈ 𝔻 := (mem_champagne.1 hz).1
@@ -868,7 +858,7 @@ private theorem not_integrableOn_power {γ c : ℝ} (hγ : 0 < γ) (hc : 0 < c) 
   have hle : ∀ j : ℕ, A⁻¹ * (1 / ((j + 1 : ℕ) : ℝ)) ≤
       1 / Real.log (1 / φ (1 - (2 ^ (j + 1))⁻¹)) := by
     intro j
-    have hL := log_inv_pos hφ (one_sub_inv_pow_mem one_lt_two j)
+    have hL := log_one_div_pos hφ (one_sub_inv_pow_mem one_lt_two j)
     have e : Real.log (1 / φ (1 - (2 ^ (j + 1))⁻¹)) =
         -Real.log c + ((j + 1 : ℕ) : ℝ) * (γ * Real.log 2) := by
       rw [one_div, Real.log_inv, hφc, sub_sub_cancel,
@@ -938,18 +928,5 @@ theorem akeroyd_question (hΛ : IsUniformlyDense Λ) {γ : ℝ} (hγ : 0 < γ) :
       (not_integrableOn_power hγ hc0 hc1 hφ hφc)
     rw [hφ0]
     exact ⟨hc1, fun t ht ↦ hrad t ht.1.le ht.2.le⟩
-
-/-!
-## Implementation notes
-
-* (2.1) ⟺ (2.2): the integral is split at `1 - K⁻¹`; both `lintegral`s over the blocks
-  `[1 - K⁻ʲ, 1 - K⁻ʲ⁻¹)` are compared with `log K / log (1 / φ)` at the endpoints.
-* The summations over annuli (for the Green function and for the lengths of the bubbles) are one
-  lemma, `summable_of_dyadic_le`.
-* Sufficiency: the radius `s` of the circle is chosen with `s ≠ |a|` for all `a ∈ Λ` (because of the
-  junk value `green a a = 0`). The finitely many first terms are bounded on the circle by the
-  explicit estimate `1 - ρ(a, z)² ≤ 4 (1 - |z|) / (1 - |a|)`, instead of a compactness argument.
-* Necessity: the same estimate gives (†), with `K = max (16 / (1 - r₀)) (32 / ((1 - r₀) c₁))`.
--/
 
 end HMD

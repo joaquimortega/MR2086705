@@ -12,7 +12,7 @@ public import TauCeti.Analysis.PDE.Perron.ExteriorCone
 /-!
 # Champagne subdomains are Dirichlet domains
 
-Topology of `𝔻 \\ ⋃ D(a, r_a)`, the Dirichlet problem, and the harmonic measure of the exterior
+Topology of `𝔻 \ ⋃ D(a, r_a)`, the Dirichlet problem, and the harmonic measure of the exterior
 boundary for finitely many bubbles.
 
 ## Implementation notes
@@ -33,19 +33,22 @@ namespace HMD
 
 variable {Λ S : Set ℂ} {r : ℂ → ℝ} {a z : ℂ} {c ε : ℝ}
 
+/-- A point of the disk is in the champagne domain if it is in none of the bubbles. -/
 theorem mem_champagne :
     z ∈ champagne Λ r ↔ z ∈ 𝔻 ∧ ∀ a ∈ Λ, r a < rho a z := by
   simp only [champagne, pdisk, Set.mem_sdiff, mem_iUnion, mem_ofPred_eq, not_exists, not_and,
     not_le]
   exact and_congr_right fun hz ↦ forall₂_congr fun a _ ↦ ⟨fun h ↦ h hz, fun h _ ↦ h⟩
 
+/-- Champagne domains are bounded. -/
 theorem isBounded_champagne (Λ : Set ℂ) (r : ℂ → ℝ) :
-    Bornology.IsBounded (champagne Λ r) := by
-  exact isBounded_ball.subset sdiff_subset
+    Bornology.IsBounded (champagne Λ r) :=
+  isBounded_ball.subset sdiff_subset
 
+/-- The closure of a champagne domain is contained in the closed disk. -/
 theorem closure_champagne_subset (Λ : Set ℂ) (r : ℂ → ℝ) :
-    closure (champagne Λ r) ⊆ closedBall 0 1 := by
-  exact closure_minimal (sdiff_subset.trans ball_subset_closedBall) isClosed_closedBall
+    closure (champagne Λ r) ⊆ closedBall 0 1 :=
+  closure_minimal (sdiff_subset.trans ball_subset_closedBall) isClosed_closedBall
 
 /-- Only finitely many bubbles meet a compact subdisk. -/
 private theorem finite_bubbles_meeting (hΛ : IsSeparatedSeq Λ) (hc : c < 1)
@@ -56,19 +59,15 @@ private theorem finite_bubbles_meeting (hΛ : IsSeparatedSeq Λ) (hc : c < 1)
     linarith
   rintro a ⟨ha, w, ⟨hw, hwa⟩, hws⟩
   refine ⟨ha, mem_closedBall_zero_iff.2 ?_⟩
-  have h := one_sub_norm_ge hw (hΛ.subset ha)
   have hρ : rho w a ≤ c := by
     rw [rho_comm]
     exact hwa.trans (hr a ha)
-  have h0 := rho_nonneg w a
-  have hws' : ‖w‖ ≤ s := mem_closedBall_zero_iff.1 hws
-  have h2 : (1 - c) / 2 ≤ (1 - rho w a) / (1 + rho w a) := by
-    rw [div_le_div_iff₀ two_pos (by linarith)]
-    nlinarith
-  have h3 : (1 - s) * ((1 - c) / 2) ≤ (1 - ‖w‖) * ((1 - rho w a) / (1 + rho w a)) :=
-    mul_le_mul (by linarith) h2 (by linarith) (by linarith)
+  have h := one_sub_norm_mul_half_le hw (hΛ.subset ha) hρ hc.le
+  have h2 : (1 - s) * ((1 - c) / 2) ≤ (1 - ‖w‖) * ((1 - c) / 2) :=
+    mul_le_mul_of_nonneg_right (by linarith [mem_closedBall_zero_iff.1 hws]) (by linarith)
   linarith
 
+/-- Champagne domains are open. -/
 theorem isOpen_champagne (hΛ : IsSeparatedSeq Λ) (hc : c < 1) (hr : ∀ a ∈ Λ, r a ≤ c) :
     IsOpen (champagne Λ r) := by
   refine isOpen_iff_mem_nhds.2 fun z hz ↦ ?_
@@ -96,6 +95,21 @@ theorem le_rho_of_mem_closure (hΛ : Λ ⊆ 𝔻) (ha : a ∈ Λ)
   have hsub : champagne Λ r ⊆ closedBall (0 : ℂ) 1 ∩ rho a ⁻¹' Ici (r a) := fun w hw ↦
     ⟨ball_subset_closedBall (mem_champagne.1 hw).1, ((mem_champagne.1 hw).2 a ha).le⟩
   exact (closure_minimal hsub hcl hz).2
+
+/-- The centres of the bubbles are not in the champagne domain. -/
+theorem champagne_subset_sdiff (ha : a ∈ Λ) (hr : 0 < r a) : champagne Λ r ⊆ 𝔻 \ {a} := by
+  refine fun w hw ↦ ⟨(mem_champagne.1 hw).1, fun h ↦ ?_⟩
+  have := (mem_champagne.1 hw).2 a ha
+  rw [mem_singleton_iff.1 h, rho_self] at this
+  exact hr.not_gt this
+
+/-- The centres of the bubbles are not in the closure of the champagne domain. -/
+theorem closure_champagne_subset_sdiff (hΛ : Λ ⊆ 𝔻) (ha : a ∈ Λ) (hr : 0 < r a) :
+    closure (champagne Λ r) ⊆ closedBall 0 1 \ {a} := by
+  refine fun w hw ↦ ⟨closure_champagne_subset Λ r hw, fun h ↦ ?_⟩
+  have := le_rho_of_mem_closure hΛ ha hw
+  rw [mem_singleton_iff.1 h, rho_self] at this
+  exact hr.not_ge this
 
 /-- A boundary point is on the unit circle or on the boundary of a bubble. -/
 theorem mem_frontier_champagne (hΛ : IsSeparatedSeq Λ) (hc : c < 1) (hr : ∀ a ∈ Λ, r a ≤ c)
@@ -171,6 +185,7 @@ theorem isDirichletDomain_champagne (hΛ : IsSeparatedSeq Λ) (hc : c < 1)
 private def annulus (a : ℂ) (s t : ℝ) : Set ℂ :=
   {w | w ∈ 𝔻 ∧ s < rho a w ∧ rho a w < t}
 
+/-- The pseudohyperbolic annuli are nonempty and connected. -/
 private theorem nonempty_isPreconnected_annulus (ha : a ∈ 𝔻) {s t : ℝ} (hs : 0 ≤ s)
     (hst : s < t) (ht : t ≤ 1) :
     (annulus a s t).Nonempty ∧ IsPreconnected (annulus a s t) := by
@@ -311,6 +326,7 @@ theorem isPreconnected_champagne (hΛ : IsSeparatedSeq Λ) (hc : c < 1)
   exact hcon ⟨v, hsub b hb hv, hbub V b hb w ⟨hwD, hbr⟩ hwV hv,
     hbub W b hb w ⟨hwD, hbr⟩ hwW hv⟩
 
+/-- A finite subset of the disk is a separated sequence. -/
 theorem isSeparatedSeq_of_finite (hS : S.Finite) (hSD : S ⊆ 𝔻) : IsSeparatedSeq S := by
   refine ⟨hSD, ?_⟩
   set T := (fun p : ℂ × ℂ ↦ rho p.1 p.2) '' S.offDiag
@@ -428,6 +444,24 @@ theorem harmonicMeasure_champagne_mono (hΛ : IsSeparatedSeq Λ) (hc : c < 1)
     (hu.mono hsub) (huc.mono (closure_mono hsub)) (fun w hw ↦ (h01 w (hcl w hw)).1)
     fun w hw h ↦ (hcirc w (hcl w hw) h).ge
 
+/-- The function `G_a / log (1 / r_a)`: it is harmonic in the champagne domain, continuous and
+nonnegative on its closure, and equal to `1` on the boundary of the bubble of `a`. -/
+private theorem exists_bubble_solution (hΛ : Λ ⊆ 𝔻) (ha : a ∈ Λ) (hr0 : 0 < r a)
+    (hr1 : r a < 1) :
+    ∃ u : ℂ → ℝ, HarmonicOnNhd u (champagne Λ r) ∧ ContinuousOn u (closure (champagne Λ r)) ∧
+      (∀ w ∈ closure (champagne Λ r), 0 ≤ u w) ∧ (∀ w, rho a w = r a → u w = 1) ∧
+      ∀ w, u w = green a w / Real.log (1 / r a) := by
+  have haD := hΛ ha
+  have hlog : 0 < Real.log (1 / r a) := Real.log_pos (one_lt_one_div hr0 hr1)
+  have hcl := closure_champagne_subset_sdiff hΛ ha hr0
+  refine ⟨fun w ↦ (Real.log (1 / r a))⁻¹ • green a w,
+    fun w hw ↦ (harmonicOnNhd_green haD w (champagne_subset_sdiff ha hr0 hw)).const_smul,
+    ((continuousOn_green haD).mono hcl).const_smul (Real.log (1 / r a))⁻¹,
+    fun w hw ↦ smul_nonneg (inv_nonneg.2 hlog.le) (green_nonneg haD (hcl hw).1),
+    fun w hw ↦ ?_, fun w ↦ inv_mul_eq_div _ _⟩
+  have : green a w = Real.log (1 / r a) := by rw [green, hw, one_div, Real.log_inv]
+  simp only [this, smul_eq_mul, inv_mul_cancel₀ hlog.ne']
+
 /-- The union bound `1 - ω(z, ∂𝔻, Ω) ≤ ∑ log (1 / ρ(a, z)) / log (1 / r_a)` of p. 908. -/
 theorem one_sub_harmonicMeasure_champagne_le (hΛ : IsSeparatedSeq Λ) (hc : c < 1)
     (hr0 : ∀ a ∈ Λ, 0 < r a) (hr : ∀ a ∈ Λ, r a ≤ c) (hz : z ∈ champagne Λ r) :
@@ -455,32 +489,11 @@ theorem one_sub_harmonicMeasure_champagne_le (hΛ : IsSeparatedSeq Λ) (hc : c <
     · exact Or.inr hwf
   have hA : ∀ a : Λ, μ (A a) ≤ ENNReal.ofReal (green a z / Real.log (1 / r a)) := by
     rintro ⟨a, ha⟩
-    have haD := hΛ.subset ha
-    have hlog : 0 < Real.log (1 / r a) :=
-      Real.log_pos (one_lt_one_div (hr0 a ha) ((hr a ha).trans_lt hc))
-    have hcl : closure (champagne Λ r) ⊆ closedBall 0 1 \ {a} := by
-      refine fun w hw ↦ ⟨closure_champagne_subset Λ r hw, fun h ↦ ?_⟩
-      have := le_rho_of_mem_closure hΛ.subset ha hw
-      rw [mem_singleton_iff.1 h, rho_self] at this
-      exact (hr0 a ha).not_ge this
-    have hsubD : champagne Λ r ⊆ 𝔻 \ {a} := fun w hw ↦
-      ⟨(mem_champagne.1 hw).1, (hcl (subset_closure hw)).2⟩
-    set u : ℂ → ℝ := fun w ↦ (Real.log (1 / r a))⁻¹ • green a w
-    have hu : HarmonicOnNhd u (champagne Λ r) := fun w hw ↦
-      (harmonicOnNhd_green haD w (hsubD hw)).const_smul
-    have huc : ContinuousOn u (closure (champagne Λ r)) :=
-      ((continuousOn_green haD).mono hcl).const_smul (Real.log (1 / r a))⁻¹
-    have huz : μ.real (A ⟨a, ha⟩) ≤ u z := by
-      refine harmonicMeasure_le hopen hb hD hz (hAm _) hu huc (fun w hw ↦ ?_) fun w _ h ↦ ?_
-      · exact smul_nonneg (inv_nonneg.2 hlog.le)
-          (green_nonneg haD (hcl (frontier_subset_closure hw)).1)
-      · have : green a w = Real.log (1 / r a) := by
-          rw [green, h.2, one_div, Real.log_inv]
-        change 1 ≤ (Real.log (1 / r a))⁻¹ * green a w
-        rw [this, inv_mul_cancel₀ hlog.ne']
-    rw [← ofReal_measureReal]
-    refine ENNReal.ofReal_le_ofReal (huz.trans_eq ?_)
-    exact inv_mul_eq_div _ _
+    obtain ⟨u, hu, huc, hu0, hu1, huz⟩ :=
+      exists_bubble_solution hΛ.subset ha (hr0 a ha) ((hr a ha).trans_lt hc)
+    rw [← ofReal_measureReal, ← huz]
+    exact ENNReal.ofReal_le_ofReal (harmonicMeasure_le hopen hb hD hz (hAm _) hu huc
+      (fun w hw ↦ hu0 w (frontier_subset_closure hw)) fun w _ h ↦ (hu1 w h.2).ge)
   have h1 : 1 - μ.real (sphere (0 : ℂ) 1) = μ.real (sphere (0 : ℂ) 1)ᶜ :=
     (probReal_compl_eq_one_sub isClosed_sphere.measurableSet).symm
   rw [h1, ofReal_measureReal]
@@ -521,16 +534,15 @@ theorem harmonicMeasure_localChampagne_mob (hΛ : IsSeparatedSeq Λ) (hz : z ∈
     have : ρ₀ = 1 - t := min_eq_left (by linarith [ha.2.1.trans ha.2.2])
     rw [this]
   have h0 : ∀ b : ℂ, rho b 0 = ‖b‖ := rho_zero_right
-  have hnorm : ∀ a, ‖mob z a‖ = rho a z := fun a ↦ by rw [norm_mob, rho_comm]
   have himg : {b | b ∈ mob z '' Λ ∧ 1 / 2 < rho b 0 ∧ rho b 0 < t} = mob z '' Λ₁ := by
     ext b
     constructor
     · rintro ⟨⟨a, ha, rfl⟩, h⟩
-      rw [h0, hnorm] at h
+      rw [h0, norm_mob'] at h
       exact ⟨a, ⟨ha, h⟩, rfl⟩
     · rintro ⟨a, ha, rfl⟩
       refine ⟨⟨a, ha.1, rfl⟩, ?_⟩
-      rw [h0, hnorm]
+      rw [h0, norm_mob']
       exact ha.2
   have e1 : localChampagne Λ z t = champagne Λ₁ fun _ ↦ ρ₀ :=
     hrad Λ₁ fun b hb ↦ ⟨b, hb, trivial⟩
@@ -549,7 +561,7 @@ theorem harmonicMeasure_localChampagne_mob (hΛ : IsSeparatedSeq Λ) (hz : z ∈
   have h0Ω : (0 : ℂ) ∈ champagne (mob z '' Λ₁) fun _ ↦ ρ₀ := by
     refine mem_champagne.2 ⟨mem_ball_self one_pos, ?_⟩
     rintro _ ⟨a, ha, rfl⟩
-    rw [h0, hnorm]
+    rw [h0, norm_mob']
     exact hρhalf.trans_lt ha.2.1
   obtain ⟨u, hu, huc, h01, hcirc, hbub, heq⟩ := exists_outer_solution (r := fun _ ↦ ρ₀) hfin hsub
     (fun _ _ ↦ hρpos) fun _ _ ↦ hρ1
@@ -564,10 +576,8 @@ theorem harmonicMeasure_localChampagne_mob (hΛ : IsSeparatedSeq Λ) (hz : z ∈
     intro w hw
     have hwD := (mem_champagne.1 hw).1
     refine mem_champagne.2 ⟨mob_mem hz hwD, fun a ha ↦ ?_⟩
-    have haD := hsub ha
     have h := (mem_champagne.1 hw).2 _ (mem_image_of_mem (mob z) ha)
-    rwa [← rho_mob_mob hz (mob_mem hz haD) hwD,
-      mob_mob hz (ball_subset_closedBall haD)] at h
+    rwa [rho_mob_left hz (hsub ha) hwD] at h
   have hclball : closure Ω' ⊆ closedBall 0 1 := closure_champagne_subset _ _
   have hcont : ContinuousOn (mob z) (closure Ω') := fun w hw ↦
     (analyticAt_mob hz (hclball hw)).continuousAt.continuousWithinAt
@@ -588,9 +598,8 @@ theorem harmonicMeasure_localChampagne_mob (hΛ : IsSeparatedSeq Λ) (hz : z ∈
     intro w hw h
     rcases mem_frontier_champagne hsep' hρ1 hr' hw with h1 | ⟨hwD, _, ⟨a, ha, rfl⟩, haw⟩
     · exact absurd h1 h
-    have haD := hsub ha
     refine hbub _ (hmapsc (hcl w hw)) a ha ?_
-    rw [← haw, ← rho_mob_mob hz (mob_mem hz haD) hwD, mob_mob hz (ball_subset_closedBall haD)]
+    rw [← haw, rho_mob_left hz (hsub ha) hwD]
   have hv0 : v 0 = u z := by simp [v]
   rw [← hv0]
   refine le_antisymm ?_ ?_
@@ -621,37 +630,20 @@ theorem harmonicMeasure_single_bubble (ha : a ∈ 𝔻) {s : ℝ} (hs : 0 < s) (
   set A := frontier (pdisk a s)
   have hclosed := isClosed_pdisk ha hs1
   have hAsub : A ⊆ pdisk a s := hclosed.frontier_subset
-  have hlog : 0 < Real.log (1 / s) := Real.log_pos (one_lt_one_div hs hs1)
-  have hcl : closure Ω ⊆ closedBall 0 1 \ {a} := by
-    refine fun w hw ↦ ⟨closure_champagne_subset _ _ hw, fun h ↦ ?_⟩
-    have := le_rho_of_mem_closure hsep.subset (mem_singleton a) hw
-    rw [mem_singleton_iff.1 h, rho_self] at this
-    exact hs.not_ge this
-  have hsubD : Ω ⊆ 𝔻 \ {a} := fun w hw ↦
-    ⟨(mem_champagne.1 hw).1, (hcl (subset_closure hw)).2⟩
-  set u : ℂ → ℝ := fun w ↦ (Real.log (1 / s))⁻¹ • green a w
-  have hu : HarmonicOnNhd u Ω := fun w hw ↦
-    (harmonicOnNhd_green ha w (hsubD hw)).const_smul
-  have huc : ContinuousOn u (closure Ω) :=
-    ((continuousOn_green ha).mono hcl).const_smul (Real.log (1 / s))⁻¹
-  have hone : ∀ w, rho a w = s → u w = 1 := fun w hw ↦ by
-    have : green a w = Real.log (1 / s) := by rw [green, hw, one_div, Real.log_inv]
-    change (Real.log (1 / s))⁻¹ * green a w = 1
-    rw [this, inv_mul_cancel₀ hlog.ne']
+  obtain ⟨u, hu, huc, hu0, hone, huz⟩ :=
+    exists_bubble_solution hsep.subset (mem_singleton a) (r := fun _ ↦ s) hs hs1
   have hzero : ∀ w ∈ sphere (0 : ℂ) 1, u w = 0 := fun w hw ↦ by
-    simp [u, green_eq_zero_of_mem_sphere ha hw]
+    rw [huz, green_eq_zero_of_mem_sphere ha hw, zero_div]
   have hmain : (harmonicMeasure Ω 0).real A = u 0 := by
     refine le_antisymm ?_ ?_
     · refine harmonicMeasure_le hopen hb hD h0 isClosed_frontier.measurableSet hu huc
-        (fun w hw ↦ ?_) fun w hw h ↦ ?_
-      · exact smul_nonneg (inv_nonneg.2 hlog.le)
-          (green_nonneg ha (hcl (frontier_subset_closure hw)).1)
-      · rcases mem_frontier_champagne hsep hs1 hr hw with h1 | ⟨-, b, hb, hbw⟩
-        · have := mem_ball_zero_iff.1 (hAsub h).1
-          rw [mem_sphere_zero_iff_norm] at h1
-          linarith
-        · rw [mem_singleton_iff.1 hb] at hbw
-          exact (hone w hbw).ge
+        (fun w hw ↦ hu0 w (frontier_subset_closure hw)) fun w hw h ↦ ?_
+      rcases mem_frontier_champagne hsep hs1 hr hw with h1 | ⟨-, b, hb, hbw⟩
+      · have := mem_ball_zero_iff.1 (hAsub h).1
+        rw [mem_sphere_zero_iff_norm] at h1
+        linarith
+      · rw [mem_singleton_iff.1 hb] at hbw
+        exact (hone w hbw).ge
     · refine le_harmonicMeasure hopen hb hD h0 isClosed_frontier.measurableSet hu huc
         (fun w hw ↦ ?_) fun w hw h ↦ ?_
       · rcases mem_frontier_champagne hsep hs1 hr hw with h1 | ⟨-, b, hb, hbw⟩
@@ -670,8 +662,6 @@ theorem harmonicMeasure_single_bubble (ha : a ∈ 𝔻) {s : ℝ} (hs : 0 < s) (
         change w ∈ frontier (pdisk a s)
         rw [frontier_eq_closure_inter_closure]
         exact ⟨subset_closure hwp, hwc⟩
-  rw [hmain]
-  change (Real.log (1 / s))⁻¹ * green a 0 = Real.log ‖a‖ / Real.log s
-  rw [green, rho_zero_right, one_div, Real.log_inv, inv_neg, neg_mul_neg, inv_mul_eq_div]
+  rw [hmain, huz, green, rho_zero_right, one_div, Real.log_inv, neg_div_neg_eq]
 
 end HMD

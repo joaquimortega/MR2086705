@@ -10,15 +10,13 @@ def LowerSum (Λ : Set ℂ) (α C : ℝ) : Prop :=
   ∀ z ∈ 𝔻, ∀ R ∈ Ico (0 : ℝ) 1, ∃ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ rho a z < R) ∧
     α * Real.log (1 / (1 - R)) - C ≤ ∑ a ∈ F, (1 - rho a z)
 
-theorem SepBy.image_mob (h : SepBy δ Λ) {b : ℂ} (hb : b ∈ 𝔻) : SepBy δ (mob b '' Λ)
-
 theorem UpperSum.image_mob (h : UpperSum Λ β C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb : b ∈ 𝔻) :
     UpperSum (mob b '' Λ) β C₀
 
 theorem LowerSum.image_mob (h : LowerSum Λ α C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb : b ∈ 𝔻) :
     LowerSum (mob b '' Λ) α C₀
 ```
-Invariance: `ρ(mob b a, z) = ρ(a, mob b z)` (`rho_mob_mob`, `mob_mob`); transport the finsets by the injective map `mob b`.
+(`SepBy.image_mob`, the invariance of the separation, is in M04.) Invariance: `ρ(mob b a, z) = ρ(a, mob b z)` (`rho_mob_mob`, `mob_mob`); transport the finsets by the injective map `mob b`.
 ```lean
 theorem exists_upperSum_of_sepBy (hδ : 0 < δ) (hδ1 : δ < 1) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ C C
@@ -114,7 +112,7 @@ Let `V = ∑_{L'} G_a`, `δ₁ ≤ δ/4` small with `(δ/2-δ₁)/(δ/2+δ₁) �
    sum `≤ C`. The rest is the sum we want: `≥ (1-κ)β'ℓ(r) - C ≥ βℓ(r) - C`.
 
 ## Implementation notes
-All declarations of `Density.lean` are proved. Deviations from the text above (statements unchanged):
+All statements are proved. Deviations from the text above (statements unchanged):
 * `lowerDensity_pos_iff` (⇐): no integral against `dm/(1-|w|²)`. The covering gives, by comparing Euclidean areas, that the points with `1-|a|` comparable to `h` contribute at
   least a fixed `c₀ > 0` to `∑(1-|a|)` (`exists_sum_annulus_of_cover`); summing over `h = (κ²/4)^k/3` gives a lower sum (`exists_sum_of_cover`).
 * `exists_lowerSum`: for `R` below the threshold take `F = ∅` and the constant `α ℓ(R₁)`.

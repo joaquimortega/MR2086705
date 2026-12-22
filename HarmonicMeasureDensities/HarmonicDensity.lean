@@ -12,6 +12,15 @@ public import HarmonicMeasureDensities.WeightedSums
 # Theorem 3.1
 
 The uniform densities coincide with the densities defined by harmonic measure.
+
+## Implementation notes
+
+* Each of the four inequalities uses one of the four parts of the proof, which are statements about
+  the centre `0` for all `δ`-separated sets (`HarmonicMeasureDensities.Recursion` and
+  `HarmonicMeasureDensities.WeightedSums`). `harmonicMeasure_localChampagne_mob` moves the centre
+  `z` to `0`, and `SepBy`, `UpperSum` and `LowerSum` are invariant under Möbius maps.
+* `logInvHarmonicMeasure` has values in `[0, ∞]`; since the harmonic measure is positive for `r`
+  close to `1`, uniformly in the centre, it is the real logarithm (`logInvHarmonicMeasure_eq`).
 -/
 
 @[expose] public noncomputable section
@@ -41,19 +50,15 @@ theorem logInvHarmonicMeasure_eq {z : ℂ} {r : ℝ}
     EReal.toENNReal_of_ne_top (EReal.coe_ne_top _), EReal.toReal_coe,
     one_div]
 
+/-- `UpperSum` with a larger constant. -/
 private theorem UpperSum.mono_const (h : UpperSum Λ β C) (hC : C ≤ C') : UpperSum Λ β C' :=
   fun z hz R hR F hF ↦ (h z hz R hR F hF).trans (by linarith)
 
+/-- `LowerSum` with a larger constant. -/
 private theorem LowerSum.mono_const (h : LowerSum Λ α C) (hC : C ≤ C') : LowerSum Λ α C' := by
   intro z hz R hR
   obtain ⟨F, hF, hle⟩ := h z hz R hR
   exact ⟨F, hF, le_trans (by linarith) hle⟩
-
-/-- The harmonic measure of the exterior boundary seen from `z`, moved to the origin. -/
-private theorem omega_mob (hΛ : IsSeparatedSeq Λ) (hz : z ∈ 𝔻) (hr : r < 1) :
-    (harmonicMeasure (localChampagne Λ z r) z).real (sphere (0 : ℂ) 1) =
-      (harmonicMeasure (localChampagne (mob z '' Λ) 0 r) 0).real (sphere (0 : ℂ) 1) :=
-  harmonicMeasure_localChampagne_mob hΛ hz hr
 
 /-- The harmonic measure in the definition of `D_h^±` is positive for `r` close to `1`, uniformly
 in the centre. -/
@@ -71,21 +76,11 @@ theorem eventually_harmonicMeasure_localChampagne_pos (hΛ : IsSeparatedSeq Λ) 
   filter_upwards [Ioo_mem_nhdsLT (show max r₀ 0 < 1 from
     max_lt hr₀.2 one_pos)] with r hr z hz
   have hr' : r ∈ Ioo r₀ 1 := ⟨(le_max_left _ _).trans_lt hr.1, hr.2⟩
-  rw [omega_mob hΛ hz hr.2]
+  rw [harmonicMeasure_localChampagne_mob hΛ hz hr.2]
   exact (Real.exp_pos _).trans_le
     (H r hr' _ (hsep.image_mob hz) (hU.image_mob hΛ.subset hz))
 
-/-- `log (1 / ω) ≥ c` if `ω ≤ e^{-c}`. -/
-private theorem le_log_one_div {w c : ℝ} (hw : 0 < w) (h : w ≤ Real.exp (-c)) :
-    c ≤ Real.log (1 / w) := by
-  rw [one_div, Real.log_inv, le_neg]
-  exact (Real.log_le_iff_le_exp hw).2 h
-
-/-- `log (1 / ω) ≤ c` if `ω ≥ e^{-c}`. -/
-private theorem log_one_div_le {w c : ℝ} (h : Real.exp (-c) ≤ w) : Real.log (1 / w) ≤ c := by
-  rw [one_div, Real.log_inv, neg_le]
-  exact (Real.le_log_iff_exp_le ((Real.exp_pos _).trans_le h)).2 h
-
+/-- `D⁻(Λ) ≤ D_h⁻(Λ)`. -/
 theorem lowerDensity_le_lowerHarmonicDensity (hΛ : IsSeparatedSeq Λ) :
     lowerDensity Λ ≤ lowerHarmonicDensity Λ := by
   refine le_of_forall_lt_imp_le_of_dense fun c hc ↦ ?_
@@ -101,11 +96,12 @@ theorem lowerDensity_le_lowerHarmonicDensity (hΛ : IsSeparatedSeq Λ) :
   refine le_iInf₂ fun z hz ↦ ?_
   rw [logInvHarmonicMeasure_eq (hpos z hz)]
   refine (ENNReal.ofReal_toReal hc').symm.le.trans (ENNReal.ofReal_le_ofReal ?_)
-  refine le_log_one_div (hpos z hz) ?_
-  rw [omega_mob hΛ hz hr.2]
+  refine (le_log_one_div_iff (hpos z hz)).2 ?_
+  rw [harmonicMeasure_localChampagne_mob hΛ hz hr.2]
   have := H r hr _ (hsep.image_mob hz) (hL.image_mob hΛ.subset hz)
   rwa [sub_sub_cancel] at this
 
+/-- `D_h⁺(Λ) ≤ D⁺(Λ)`. -/
 theorem upperHarmonicDensity_le_upperDensity (hΛ : IsSeparatedSeq Λ) :
     upperHarmonicDensity Λ ≤ upperDensity Λ := by
   refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_
@@ -121,37 +117,30 @@ theorem upperHarmonicDensity_le_upperDensity (hΛ : IsSeparatedSeq Λ) :
   refine iSup₂_le fun z hzΛ ↦ ?_
   have hz := hΛ.subset hzΛ
   rw [logInvHarmonicMeasure_eq (hpos z hz)]
-  refine ENNReal.ofReal_le_ofReal (log_one_div_le ?_)
-  rw [omega_mob hΛ hz hr.2]
+  refine ENNReal.ofReal_le_ofReal ((log_one_div_le_iff (hpos z hz)).2 ?_)
+  rw [harmonicMeasure_localChampagne_mob hΛ hz hr.2]
   have := H r hr _ (hsep.image_mob hz) (hU.image_mob hΛ.subset hz)
   rwa [add_sub_cancel] at this
-
-private theorem log_one_div_one_sub_nonneg (h0 : 0 ≤ r) (h1 : r < 1) :
-    0 ≤ Real.log (1 / (1 - r)) :=
-  Real.log_nonneg (by rw [le_div_iff₀ (sub_pos.2 h1)]; linarith)
 
 /-- A condition on sums of Green functions at the centre `z`, moved to the origin. -/
 private theorem sum_green_mob (hΛ : Λ ⊆ 𝔻) (hz : z ∈ 𝔻) (F : Finset ℂ)
     (hF : ∀ a ∈ F, a ∈ mob z '' Λ ∧ 1 / 2 < ‖a‖ ∧ ‖a‖ < r) :
     ∃ G : Finset ℂ, (∀ b ∈ G, b ∈ Λ ∧ 1 / 2 < rho b z ∧ rho b z < r) ∧
       ∑ a ∈ F, green a 0 = ∑ b ∈ G, green b z := by
-  have key : ∀ a ∈ F, mob z a ∈ Λ ∧ mob z (mob z a) = a := by
-    intro a ha
+  have hF𝔻 : ∀ a ∈ F, a ∈ 𝔻 := fun a ha ↦ by
     obtain ⟨b, hb, rfl⟩ := (hF a ha).1
-    have e := mob_mob hz (ball_subset_closedBall (hΛ hb))
-    exact ⟨by rwa [e], by rw [e]⟩
-  have hinj : Set.InjOn (mob z) (F : Set ℂ) := fun a ha b hb h ↦ by
-    rw [← (key a ha).2, ← (key b hb).2, h]
-  have hrho : ∀ a ∈ F, rho (mob z a) z = ‖a‖ := fun a ha ↦ by
-    rw [rho_comm, ← norm_mob, (key a ha).2]
+    exact mob_mem hz (hΛ hb)
   refine ⟨F.image (mob z), fun b hb ↦ ?_, ?_⟩
   · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hb
-    rw [hrho a ha]
-    exact ⟨(key a ha).1, (hF a ha).2⟩
-  · rw [Finset.sum_image hinj]
+    rw [rho_mob_self hz (hF𝔻 a ha)]
+    refine ⟨?_, (hF a ha).2⟩
+    obtain ⟨b, hb, hba⟩ := (hF a ha).1
+    rwa [← hba, mob_mob hz (ball_subset_closedBall (hΛ hb))]
+  · rw [Finset.sum_image ((mob_injOn hz).mono hF𝔻)]
     refine Finset.sum_congr rfl fun a ha ↦ ?_
-    rw [green, green, hrho a ha, rho_zero_right]
+    rw [green, green, rho_mob_self hz (hF𝔻 a ha), rho_zero_right]
 
+/-- `D_h⁻(Λ) ≤ D⁻(Λ)`. -/
 theorem lowerHarmonicDensity_le_lowerDensity (hΛ : IsSeparatedSeq Λ) :
     lowerHarmonicDensity Λ ≤ lowerDensity Λ := by
   have htop : lowerDensity Λ < ∞ :=
@@ -187,13 +176,14 @@ theorem lowerHarmonicDensity_le_lowerDensity (hΛ : IsSeparatedSeq Λ) :
   rintro r ⟨⟨z, hz, hcen⟩, hpos, hr⟩
   refine (iInf₂_le z hz).trans ?_
   rw [logInvHarmonicMeasure_eq (hpos z hz)]
-  refine ENNReal.ofReal_le_ofReal (le_trans (b := α + ε) (log_one_div_le ?_) ?_)
-  · rw [omega_mob hΛ hz hr.2]
+  refine ENNReal.ofReal_le_ofReal (le_trans (b := α + ε)
+    ((log_one_div_le_iff (hpos z hz)).2 ?_) ?_)
+  · rw [harmonicMeasure_localChampagne_mob hΛ hz hr.2]
     refine H r hr _ (hsep.image_mob hz)
       ((hL.mono_const (le_max_left _ _)).image_mob hΛ.subset hz) fun F hF ↦ ?_
     obtain ⟨G, hG, e⟩ := sum_green_mob hΛ.subset hz F hF
     have hl : 0 ≤ Real.log (1 / (1 - r)) :=
-      log_one_div_one_sub_nonneg (by linarith [hr.1, hr₀.1]) hr.2
+      log_one_div_one_sub_nonneg ⟨by linarith [hr.1, hr₀.1], hr.2⟩
     have hαη : D + η / 2 ≤ α + η := by linarith [le_max_right 0 (D - η / 2)]
     rw [e]
     exact (hcen G hG).trans (add_le_add (mul_le_mul_of_nonneg_right hαη hl) (le_max_right _ _))
@@ -238,27 +228,25 @@ private theorem le_upperHarmonicDensity_of_lt (hΛ : IsSeparatedSeq Λ) {c : ℝ
   refine (ENNReal.ofReal_toReal hc').symm.le.trans (ENNReal.ofReal_le_ofReal ?_)
   have hω : (harmonicMeasure (localChampagne Λ b r) b).real (sphere (0 : ℂ) 1) ≤
       Real.exp (-(β - (D - c.toReal))) := by
-    rw [omega_mob hΛ hb hr.2]
+    rw [harmonicMeasure_localChampagne_mob hΛ hb hr.2]
     refine H r hr _ (hsep.image_mob hb)
       ((hU.mono_const (le_max_left _ _)).image_mob hΛ.subset hb) ?_
-    have hinj : Set.InjOn (mob b) (F : Set ℂ) := fun x hx y hy h ↦ by
-      rw [← mob_mob hb (ball_subset_closedBall (hΛ.subset (hF x hx).1)), h,
-        mob_mob hb (ball_subset_closedBall (hΛ.subset (hF y hy).1))]
     refine ⟨F.image (mob b), fun a ha ↦ ?_, ?_⟩
     · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 ha
-      rw [norm_mob, rho_comm]
+      rw [norm_mob']
       exact ⟨mem_image_of_mem _ (hF x hx).1, (hF x hx).2⟩
     · have e : ∑ a ∈ F.image (mob b), green a 0 = ∑ x ∈ F, green x b := by
-        rw [Finset.sum_image hinj]
+        rw [Finset.sum_image ((mob_injOn hb).mono fun x hx ↦ hΛ.subset (hF x hx).1)]
         refine Finset.sum_congr rfl fun x _ ↦ ?_
-        rw [green, green, rho_zero_right, norm_mob, rho_comm]
+        rw [green, green, rho_zero_right, norm_mob']
       have hl : 0 ≤ Real.log (1 / (1 - r)) :=
-        log_one_div_one_sub_nonneg (by linarith [hr.1, hr₀.1]) hr.2
+        log_one_div_one_sub_nonneg ⟨by linarith [hr.1, hr₀.1], hr.2⟩
       rw [e]
       exact (sub_le_sub (mul_le_mul_of_nonneg_right hββ' hl) (le_max_right _ _)).trans hsum
-  have := le_log_one_div (hpos b hb) hω
+  have := (le_log_one_div_iff (hpos b hb)).2 hω
   linarith
 
+/-- `D⁺(Λ) ≤ D_h⁺(Λ)`. -/
 theorem upperDensity_le_upperHarmonicDensity (hΛ : IsSeparatedSeq Λ) :
     upperDensity Λ ≤ upperHarmonicDensity Λ :=
   le_of_forall_lt_imp_le_of_dense fun _ hc ↦ le_upperHarmonicDensity_of_lt hΛ hc

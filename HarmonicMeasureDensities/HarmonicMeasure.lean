@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HarmonicMeasureDensities.Defs
+public import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 public import TauCeti.Analysis.PDE.Perron.Basic
 public import TauCeti.Analysis.PDE.Harnack.Convergence
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.StrongMaximumPrinciple
@@ -15,6 +16,15 @@ public import TauCeti.Analysis.InnerProductSpace.Laplacian.StrongMaximumPrincipl
 
 Existence and uniqueness (Riesz representation), comparison with harmonic functions, and
 harmonicity of `z ↦ ω(z, A, Ω)`.
+
+## Implementation notes
+
+* Uniqueness of `μ` is proved directly on `ℂ`: a bounded continuous `f` agrees `μ`-a.e. with the
+  solution of the Dirichlet problem with data `f`, so the integral of `f` is determined.
+* Existence uses `RealRMK.rieszMeasure` on the compact space `∂Ω`, then the image in `ℂ`.
+* Harmonicity of `z ↦ ω(z, A, Ω)` is proved for closed `A` through the functions
+  `max 0 (1 - n dist(·, A))`, and extended by the π-λ theorem; both limits are increasing (or
+  decreasing) limits of harmonic functions, handled by Harnack's convergence theorem on balls.
 -/
 
 @[expose] public noncomputable section
@@ -29,8 +39,8 @@ variable {Ω A : Set ℂ} {z : ℂ} {u v : ℂ → ℝ}
 /-- The maximum principle for harmonic functions, in comparison form. -/
 theorem le_of_le_frontier (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω) (hu : HarmonicOnNhd u Ω)
     (huc : ContinuousOn u (closure Ω)) (hv : HarmonicOnNhd v Ω) (hvc : ContinuousOn v (closure Ω))
-    (h : ∀ w ∈ frontier Ω, u w ≤ v w) : ∀ w ∈ closure Ω, u w ≤ v w := by
-  exact hu.subharmonicOn.le_of_le_frontier hΩ hb huc hv hvc h
+    (h : ∀ w ∈ frontier Ω, u w ≤ v w) : ∀ w ∈ closure Ω, u w ≤ v w :=
+  hu.subharmonicOn.le_of_le_frontier hΩ hb huc hv hvc h
 
 /-- Two harmonic functions that are continuous up to the boundary and agree on it agree on the
 closure. -/
@@ -118,6 +128,7 @@ theorem existsUnique_isHarmonicMeasure (hΩ : IsOpen Ω) (hb : Bornology.IsBound
   obtain ⟨μ, hμ⟩ := exists_isHarmonicMeasure hΩ hb hD hz
   exact ⟨μ, hμ, fun ν hν ↦ hν.unique hD hμ⟩
 
+/-- On a bounded Dirichlet domain `harmonicMeasure Ω z` is the harmonic measure at `z`. -/
 theorem isHarmonicMeasure_harmonicMeasure (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω)
     (hD : IsDirichletDomain Ω) (hz : z ∈ Ω) :
     IsHarmonicMeasure Ω z (harmonicMeasure Ω z) := by
@@ -245,13 +256,8 @@ theorem harmonicOnNhd_harmonicMeasure (hΩ : IsOpen Ω) (hb : Bornology.IsBounde
     exact probReal_compl_eq_one_sub hB
   · intro f hdisj hf h
     have hsum : ∀ n, HarmonicOnNhd
-        (fun z ↦ ∑ i ∈ Finset.range n, (harmonicMeasure Ω z).real (f i)) Ω := by
-      intro n
-      induction n with
-      | zero => simp
-      | succ n ih =>
-        simp_rw [Finset.sum_range_succ]
-        exact ih.add (h n)
+        (fun z ↦ ∑ i ∈ Finset.range n, (harmonicMeasure Ω z).real (f i)) Ω :=
+      fun _ ↦ HarmonicOnNhd.sum fun i _ ↦ h i
     refine harmonicOnNhd_of_monotone_of_tendsto hΩ hsum
       (fun _ _ _ _ hmn ↦ Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hmn)
         fun _ _ _ ↦ measureReal_nonneg) fun w hw ↦ ?_
@@ -268,19 +274,8 @@ theorem harmonicOnNhd_harmonicMeasure (hΩ : IsOpen Ω) (hb : Bornology.IsBounde
 theorem harmonicMeasure_eq_zero_or_pos (hΩ : IsOpen Ω) (hc : IsPreconnected Ω)
     (hb : Bornology.IsBounded Ω) (hD : IsDirichletDomain Ω) (hA : MeasurableSet A) :
     (∀ z ∈ Ω, (harmonicMeasure Ω z).real A = 0) ∨
-      ∀ z ∈ Ω, 0 < (harmonicMeasure Ω z).real A := by
-  exact TauCeti.eq_zero_on_or_pos_on_of_harmonicOnNhd_of_nonneg hΩ hc
+      ∀ z ∈ Ω, 0 < (harmonicMeasure Ω z).real A :=
+  TauCeti.eq_zero_on_or_pos_on_of_harmonicOnNhd_of_nonneg hΩ hc
     (harmonicOnNhd_harmonicMeasure hΩ hb hD hA) fun _ _ ↦ measureReal_nonneg
-
-/-!
-## Implementation notes
-
-* Uniqueness of `μ` is proved directly on `ℂ`: a bounded continuous `f` agrees `μ`-a.e. with the
-  solution of the Dirichlet problem with data `f`, so the integral of `f` is determined.
-* Existence uses `RealRMK.rieszMeasure` on the compact space `∂Ω`, then the image in `ℂ`.
-* Harmonicity of `z ↦ ω(z, A, Ω)` is proved for closed `A` through the functions
-  `max 0 (1 - n dist(·, A))`, and extended by the π-λ theorem; both limits are increasing (or
-  decreasing) limits of harmonic functions, handled by Harnack's convergence theorem on balls.
--/
 
 end HMD

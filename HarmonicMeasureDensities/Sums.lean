@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HarmonicMeasureDensities.Disc
+public import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
 /-!
 # Sums over separated sequences
@@ -36,32 +37,64 @@ structure SepBy (δ : ℝ) (Λ : Set ℂ) : Prop where
   /-- The points are `δ`-separated. -/
   separated : ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → δ ≤ rho a b
 
+/-- A `δ`-separated set is a separated sequence. -/
 theorem SepBy.isSeparatedSeq {δ : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (h : SepBy δ Λ) :
     IsSeparatedSeq Λ :=
   ⟨h.subset, δ, hδ, h.separated⟩
 
+/-- A subset of a `δ`-separated set is `δ`-separated. -/
 theorem SepBy.mono {δ : ℝ} {Λ Λ' : Set ℂ} (h : SepBy δ Λ) (h' : Λ' ⊆ Λ) : SepBy δ Λ' :=
   ⟨h'.trans h.subset, fun a ha b hb hab ↦ h.separated a (h' ha) b (h' hb) hab⟩
 
+/-- A separated sequence is `δ`-separated for some `δ < 1`. -/
 theorem IsSeparatedSeq.exists_sepBy {Λ : Set ℂ} (h : IsSeparatedSeq Λ) :
-    ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ SepBy δ Λ :=by
+    ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ SepBy δ Λ := by
   obtain ⟨δ, hδ, hsep⟩ := h.separated
   refine ⟨min δ (1 / 2), lt_min hδ (by norm_num), (min_le_right _ _).trans_lt (by norm_num),
     h.subset, fun a ha b hb hab ↦ (min_le_left _ _).trans (hsep a ha b hb hab)⟩
+
+/-- Möbius maps preserve `δ`-separated sets. -/
+theorem SepBy.image_mob {δ : ℝ} {Λ : Set ℂ} (h : SepBy δ Λ) {b : ℂ} (hb : b ∈ 𝔻) :
+    SepBy δ (mob b '' Λ) := by
+  constructor
+  · rintro _ ⟨a, ha, rfl⟩
+    exact mob_mem hb (h.subset ha)
+  · rintro _ ⟨a, ha, rfl⟩ _ ⟨c, hc, rfl⟩ hne
+    rw [rho_mob_mob hb (h.subset ha) (h.subset hc)]
+    exact h.separated a ha c hc fun hac ↦ hne (by rw [hac])
+
+/-! ### The logarithm `log (1 / (1 - r))` -/
+
+/-- `log (1 / (1 - r)) > 0` for `0 < r < 1`. -/
+theorem log_one_div_one_sub_pos {r : ℝ} (hr : r ∈ Ioo (0 : ℝ) 1) :
+    0 < Real.log (1 / (1 - r)) :=
+  Real.log_pos (one_lt_one_div (sub_pos.2 hr.2) (sub_lt_self 1 hr.1))
+
+/-- `log (1 / (1 - r)) ≥ 0` for `0 ≤ r < 1`. -/
+theorem log_one_div_one_sub_nonneg {r : ℝ} (hr : r ∈ Ico (0 : ℝ) 1) :
+    0 ≤ Real.log (1 / (1 - r)) :=
+  Real.log_nonneg (one_le_one_div (sub_pos.2 hr.2) (sub_le_self 1 hr.1))
+
+/-- `y ≤ log (1 / x)` if and only if `x ≤ e^{-y}`. -/
+theorem le_log_one_div_iff {x y : ℝ} (hx : 0 < x) :
+    y ≤ Real.log (1 / x) ↔ x ≤ Real.exp (-y) := by
+  rw [one_div, Real.log_inv, le_neg, Real.log_le_iff_le_exp hx]
+
+/-- `log (1 / x) ≤ y` if and only if `e^{-y} ≤ x`. -/
+theorem log_one_div_le_iff {x y : ℝ} (hx : 0 < x) :
+    Real.log (1 / x) ≤ y ↔ Real.exp (-y) ≤ x := by
+  rw [one_div, Real.log_inv, neg_le, Real.le_log_iff_exp_le hx]
 
 /-! ### Auxiliary geometric estimates -/
 
 /-- A point `w` pseudohyperbolically within `1/2` of `a` has `1 - |a| ≤ 3 (1 - |w|)`. -/
 private theorem one_sub_norm_le_three_mul {a w : ℂ} (ha : a ∈ 𝔻) (hw : w ∈ 𝔻)
     (h : rho a w < 1 / 2) : 1 - ‖a‖ ≤ 3 * (1 - ‖w‖) := by
-  have h1 := one_sub_norm_ge ha hw
-  have h2 : (1 : ℝ) / 3 ≤ (1 - rho a w) / (1 + rho a w) := by
-    have := rho_nonneg a w
-    rw [le_div_iff₀ (by linarith)]
-    linarith
-  have h3 : 0 ≤ 1 - ‖a‖ := by linarith [mem_ball_zero_iff.1 ha]
-  linarith [mul_le_mul_of_nonneg_left h2 h3]
+  have h1 := one_sub_norm_mul_le ha hw h.le
+  norm_num at h1
+  linarith
 
+/-- A point `w` pseudohyperbolically within `1/2` of `a` has `1 - |a|² ≤ 6 (1 - |w|²)`. -/
 private theorem one_sub_norm_sq_le_six_mul {a w : ℂ} (ha : a ∈ 𝔻) (hw : w ∈ 𝔻)
     (h : rho a w < 1 / 2) : 1 - ‖a‖ ^ 2 ≤ 6 * (1 - ‖w‖ ^ 2) := by
   have h1 := one_sub_norm_le_three_mul ha hw h
@@ -75,18 +108,13 @@ private theorem one_sub_rho_sq_le {a w z : ℂ} (ha : a ∈ 𝔻) (hw : w ∈ �
   have ha1 := mem_ball_zero_iff.1 ha
   have hw1 := mem_ball_zero_iff.1 hw
   have hz1 := mem_ball_zero_iff.1 hz
-  have hpos : ∀ b : ℂ, 1 - ‖b‖ ≤ ‖1 - z * conj b‖ := fun b ↦ by
-    have h1 := norm_sub_norm_le (1 : ℂ) (z * conj b)
-    rw [norm_one, norm_mul, RCLike.norm_conj] at h1
-    nlinarith [norm_nonneg b]
+  have hpos := one_sub_norm_le_norm_one_sub_mul_conj (ball_subset_closedBall hz)
   have hA : 0 < ‖1 - z * conj a‖ := lt_of_lt_of_le (by linarith) (hpos a)
   have hW : 0 < ‖1 - z * conj w‖ := lt_of_lt_of_le (by linarith) (hpos w)
   -- `|a - w| ≤ 1 - |a|²`
   have haw : ‖a - w‖ ≤ 1 - ‖a‖ ^ 2 := by
-    have hD : 0 < ‖1 - w * conj a‖ := by
-      have h1 := norm_sub_norm_le (1 : ℂ) (w * conj a)
-      rw [norm_one, norm_mul, RCLike.norm_conj] at h1
-      nlinarith [norm_nonneg a, norm_nonneg w]
+    have hD : 0 < ‖1 - w * conj a‖ := (sub_pos.2 ha1).trans_le
+      (one_sub_norm_le_norm_one_sub_mul_conj (ball_subset_closedBall hw) a)
     have h1 : ‖a - w‖ ≤ 1 / 2 * ‖1 - w * conj a‖ := by
       rw [rho, norm_div, div_lt_iff₀ hD] at h
       exact h.le
@@ -124,6 +152,7 @@ private theorem one_sub_rho_sq_le {a w z : ℂ} (ha : a ∈ 𝔻) (hw : w ∈ �
 
 /-! ### One-dimensional integrals and polar coordinates -/
 
+/-- The change of variables `t = 1 - x`. -/
 private theorem lintegral_Ioo_one_sub (g : ℝ → ℝ≥0∞) (h : ℝ) :
     ∫⁻ x in Ioo 0 (1 - h), g (1 - x) = ∫⁻ t in Ioo h 1, g t := by
   have e := (Measure.measurePreserving_sub_left
@@ -131,20 +160,15 @@ private theorem lintegral_Ioo_one_sub (g : ℝ → ℝ≥0∞) (h : ℝ) :
     (MeasurableEquiv.subLeft (1 : ℝ)).measurableEmbedding g (Ioo h 1)
   rwa [preimage_const_sub_Ioo, sub_self] at e
 
-/-- `∫_h^∞ t^p dt = h^{p+1} / (-(p+1))` for `p < -1`. -/
-private theorem lintegral_Ioi_rpow {p h : ℝ} (hp : p < -1) (hh : 0 < h) :
-    ∫⁻ t in Ioi h, ENNReal.ofReal (t ^ p) = ENNReal.ofReal (-h ^ (p + 1) / (p + 1)) := by
-  rw [← integral_Ioi_rpow_of_lt hp hh, ofReal_integral_eq_lintegral_ofReal
-    (integrableOn_Ioi_rpow_of_lt hp hh)]
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  exact Real.rpow_nonneg (hh.trans ht).le _
-
+/-- `∫_0^{1-h} (1 - x)^p dx ≤ h^{p+1} / (-(p+1))` for `p < -1`. -/
 private theorem lintegral_one_sub_rpow_le {p h : ℝ} (hp : p < -1) (hh : 0 < h) :
     ∫⁻ x in Ioo 0 (1 - h), ENNReal.ofReal ((1 - x) ^ p) ≤
       ENNReal.ofReal (-h ^ (p + 1) / (p + 1)) := by
-  rw [lintegral_Ioo_one_sub (fun t ↦ ENNReal.ofReal (t ^ p)), ← lintegral_Ioi_rpow hp hh]
+  rw [lintegral_Ioo_one_sub (fun t ↦ ENNReal.ofReal (t ^ p)),
+    ← TauCeti.lintegral_ofReal_rpow_Ioi_of_lt hp hh]
   exact lintegral_mono_set Ioo_subset_Ioi_self
 
+/-- `∫_0^{1-h} (1 - x)⁻¹ dx = log (1 / h)`. -/
 private theorem lintegral_one_sub_inv {h : ℝ} (hh : 0 < h) (hh1 : h ≤ 1) :
     ∫⁻ x in Ioo 0 (1 - h), ENNReal.ofReal (1 - x)⁻¹ = ENNReal.ofReal (Real.log (1 / h)) := by
   rw [lintegral_Ioo_one_sub (fun t ↦ ENNReal.ofReal t⁻¹), ← integral_inv_of_pos hh one_pos,
@@ -206,10 +230,9 @@ theorem exists_sum_le_lintegral {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
       (∀ a ∈ F, ‖a‖ ≤ s) → ∀ f : ℂ → ℝ≥0∞, Measurable f → ∀ A : ℝ≥0∞,
       (∀ a ∈ F, ∀ w ∈ 𝔻, rho a w < δ / 2 → f a ≤ A * f w) →
       ∑ a ∈ F, f a ≤ ENNReal.ofReal C * A *
-        ∫⁻ w in ball (0 : ℂ) (1 - (1 - s) / 4), f w * ENNReal.ofReal (1 / (1 - ‖w‖ ^ 2) ^ 2) :=
-by
+        ∫⁻ w in ball (0 : ℂ) (1 - (1 - s) / 4), f w * ENNReal.ofReal (1 / (1 - ‖w‖ ^ 2) ^ 2) := by
   refine ⟨256 / (Real.pi * δ ^ 2), by positivity, fun F hF s hs hFs f hf A hfA ↦ ?_⟩
-  set W : ℂ → ℝ≥0∞ := fun w ↦ ENNReal.ofReal (1 / (1 - ‖w‖ ^ 2) ^ 2) 
+  set W : ℂ → ℝ≥0∞ := fun w ↦ ENNReal.ofReal (1 / (1 - ‖w‖ ^ 2) ^ 2)
   have hWm : Measurable W := by fun_prop
   set E : ℂ → Set ℂ := fun a ↦ ball a (δ / 4 * (1 - ‖a‖)) with hE
   set c : ℝ≥0∞ := ENNReal.ofReal (Real.pi * δ ^ 2 / 256) with hc
@@ -223,11 +246,9 @@ by
       rw [norm_sub_rev]
       exact norm_le_norm_add_norm_sub' a w
     have h4 : ‖w‖ < 1 := by nlinarith
-    refine ⟨mem_ball_zero_iff.2 h4, ?_, by nlinarith⟩
-    have hD : 1 - ‖a‖ ≤ ‖1 - w * conj a‖ := by
-      have h5 := norm_sub_norm_le (1 : ℂ) (w * conj a)
-      rw [norm_one, norm_mul, RCLike.norm_conj] at h5
-      nlinarith [norm_nonneg a]
+    have hwD : w ∈ 𝔻 := mem_ball_zero_iff.2 h4
+    refine ⟨hwD, ?_, by nlinarith⟩
+    have hD := one_sub_norm_le_norm_one_sub_mul_conj (ball_subset_closedBall hwD) a
     rw [rho, norm_div, div_lt_iff₀ (lt_of_lt_of_le (by linarith) hD), norm_sub_rev]
     nlinarith
   have key : ∀ a ∈ F, f a * c ≤ A * ∫⁻ w in E a, f w * W w := by
@@ -331,7 +352,8 @@ private theorem lintegral_add_abs_rpow_le {u : ℝ} (hu : 0 < u) :
     have e := (measurePreserving_add_left (volume : Measure ℝ) u).setLIntegral_comp_preimage_emb
       (MeasurableEquiv.addLeft u).measurableEmbedding
       (fun t ↦ ENNReal.ofReal (t ^ (-(3 / 2) : ℝ))) (Ioi u)
-    rw [preimage_const_add_Ioi, sub_self, lintegral_Ioi_rpow (by norm_num) hu] at e
+    rw [preimage_const_add_Ioi, sub_self,
+      TauCeti.lintegral_ofReal_rpow_Ioi_of_lt (by norm_num) hu] at e
     rw [setLIntegral_congr_fun (g := fun θ ↦ ENNReal.ofReal ((u + θ) ^ (-(3 / 2) : ℝ)))
       measurableSet_Ioi (fun θ hθ ↦ by simp only [hg, abs_of_pos (mem_Ioi.1 hθ)]), e,
       show (-(3 / 2) : ℝ) + 1 = -(1 / 2) by norm_num]
@@ -355,7 +377,7 @@ theorem exists_integral_rpow_le :
     ∃ C : ℝ, 0 < C ∧ ∀ x ∈ Ico (0 : ℝ) 1,
       ∫⁻ θ in Ioo (-Real.pi) Real.pi,
         ENNReal.ofReal (‖1 - (x : ℂ) * exp (θ * I)‖ ^ (-(3 / 2) : ℝ)) ≤
-      ENNReal.ofReal (C * (1 - x) ^ (-(1 / 2) : ℝ)) :=by
+      ENNReal.ofReal (C * (1 - x) ^ (-(1 / 2) : ℝ)) := by
   set K : ℝ := (1 / 8 : ℝ) ^ (-(3 / 2) : ℝ) with hK
   have hK0 : 0 < K := by positivity
   refine ⟨4 * K, by positivity, fun x hx ↦ ?_⟩
@@ -389,10 +411,8 @@ private theorem weight_pointwise_le {z w : ℂ} (hz : z ∈ 𝔻) (hw : w ∈ �
   set x : ℝ := ‖w‖ with hx
   set d : ℝ := ‖1 - z * conj w‖ with hd
   have hx0 : 0 ≤ x := norm_nonneg w
-  have hd0 : 0 < d := by
-    have h1 := norm_sub_norm_le (1 : ℂ) (z * conj w)
-    rw [norm_one, norm_mul, RCLike.norm_conj, ← hx, ← hd] at h1
-    nlinarith [norm_nonneg z]
+  have hd0 : 0 < d := (sub_pos.2 hw1).trans_le
+    (one_sub_norm_le_norm_one_sub_mul_conj (ball_subset_closedBall hz) w)
   have hX : 0 < 1 - x ^ 2 := by nlinarith
   have hZ : 0 < 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
   have hval : (1 - rho w z ^ 2) ^ (3 / 4 : ℝ) * (1 / (1 - x ^ 2) ^ 2) =
@@ -472,7 +492,7 @@ private theorem lintegral_weight_le {C : ℝ} (hC : 0 ≤ C)
       rw [e, RCLike.norm_conj]
     have hbound := weight_pointwise_le hz hwD
     rw [hnw, hden] at hbound
-    have hr : 0 ≤ 1 - rho w z ^ 2 := by nlinarith [rho_nonneg w z, rho_lt_one hwD hz]
+    have hr : 0 ≤ 1 - rho w z ^ 2 := (sub_pos.2 (rho_sq_lt_one hwD hz)).le
     have hK0 : 0 ≤ K x := mul_nonneg (by positivity) (Real.rpow_nonneg (by linarith) _)
     rw [hF]
     dsimp only
@@ -524,7 +544,7 @@ private theorem lintegral_weight_le {C : ℝ} (hC : 0 ≤ C)
 theorem exists_sum_rpow_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
     ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ s ∈ Ico (0 : ℝ) 1,
       (∀ a ∈ F, ‖a‖ ≤ s) → ∀ z ∈ 𝔻,
-      ∑ a ∈ F, (1 - rho a z ^ 2) ^ (3 / 4 : ℝ) ≤ C * ((1 - ‖z‖) / (1 - s)) ^ (1 / 4 : ℝ) :=by
+      ∑ a ∈ F, (1 - rho a z ^ 2) ^ (3 / 4 : ℝ) ≤ C * ((1 - ‖z‖) / (1 - s)) ^ (1 / 4 : ℝ) := by
   obtain ⟨C₁, hC₁, hcomp⟩ := exists_sum_le_lintegral hδ hδ1
   obtain ⟨C₂, hC₂, hang⟩ := exists_integral_rpow_le
   refine ⟨C₁ * 54 * (2 * Real.pi * C₂ * 32), by positivity, fun F hF s hs hFs z hz ↦ ?_⟩
@@ -535,8 +555,7 @@ theorem exists_sum_rpow_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
     unfold rho
     fun_prop
   have hz1 := mem_ball_zero_iff.1 hz
-  have hnn : ∀ w ∈ 𝔻, 0 ≤ 1 - rho w z ^ 2 := fun w hw ↦ by
-    nlinarith [rho_nonneg w z, rho_lt_one hw hz]
+  have hnn : ∀ w ∈ 𝔻, 0 ≤ 1 - rho w z ^ 2 := fun w hw ↦ (sub_pos.2 (rho_sq_lt_one hw hz)).le
   have hcond : ∀ a ∈ F, ∀ w ∈ 𝔻, rho a w < δ / 2 → f a ≤ ENNReal.ofReal 54 * f w := by
     intro a ha w hw h
     have haD : a ∈ 𝔻 := hF.subset ha
@@ -590,24 +609,16 @@ theorem exists_sum_rpow_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
 /-- `∑ (1 - ρ(a, z)²)² ≲ 1`, for every `z ∈ 𝔻`. -/
 theorem exists_sum_sq_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
     ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ z ∈ 𝔻,
-      ∑ a ∈ F, (1 - rho a z ^ 2) ^ 2 ≤ C :=by
+      ∑ a ∈ F, (1 - rho a z ^ 2) ^ 2 ≤ C := by
   obtain ⟨C, hC, hcomp⟩ := exists_sum_le_lintegral hδ hδ1
   refine ⟨C * 36 * Real.pi, by positivity, fun F hF z hz ↦ ?_⟩
-  classical
   set G := F.image (mob z) with hG
-  have hinj : Set.InjOn (mob z) F := fun a ha b hb h ↦ by
-    have haD : a ∈ 𝔻 := hF.subset ha
-    have hbD : b ∈ 𝔻 := hF.subset hb
-    rw [← mob_mob hz (ball_subset_closedBall haD), h, mob_mob hz (ball_subset_closedBall hbD)]
   have hGsep : SepBy δ (G : Set ℂ) := by
     rw [hG, Finset.coe_image]
-    refine ⟨image_subset_iff.2 fun a ha ↦ mob_mem hz (hF.subset ha), ?_⟩
-    rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
-    rw [rho_mob_mob hz (hF.subset ha) (hF.subset hb)]
-    exact hF.separated a ha b hb fun h ↦ hab (h ▸ rfl)
+    exact hF.image_mob hz
   have hGsum : ∑ a ∈ F, (1 - rho a z ^ 2) ^ 2 = ∑ b ∈ G, (1 - ‖b‖ ^ 2) ^ 2 := by
-    rw [hG, Finset.sum_image hinj]
-    simp only [norm_mob, rho_comm z]
+    rw [hG, Finset.sum_image ((mob_injOn hz).mono hF.subset)]
+    simp only [norm_mob']
   obtain ⟨s, hs, hGs⟩ : ∃ s ∈ Ico (0 : ℝ) 1, ∀ b ∈ G, ‖b‖ ≤ s := by
     rcases G.eq_empty_or_nonempty with h | h
     · exact ⟨0, by simp, by simp [h]⟩
@@ -655,7 +666,7 @@ theorem exists_sum_sq_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
 /-- `∑_{|a| ≤ s} (1 - |a|) ≲ 1 + log (1 / (1 - s))`. -/
 theorem exists_sum_one_sub_norm_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
     ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ s ∈ Ico (0 : ℝ) 1,
-      (∀ a ∈ F, ‖a‖ ≤ s) → ∑ a ∈ F, (1 - ‖a‖) ≤ C * (1 + Real.log (1 / (1 - s))) :=by
+      (∀ a ∈ F, ‖a‖ ≤ s) → ∑ a ∈ F, (1 - ‖a‖) ≤ C * (1 + Real.log (1 / (1 - s))) := by
   obtain ⟨C, hC, hcomp⟩ := exists_sum_le_lintegral hδ hδ1
   refine ⟨C * 6 * (2 * Real.pi) * 4, by positivity, fun F hF s hs hFs ↦ ?_⟩
   set f : ℂ → ℝ≥0∞ := fun w ↦ ENNReal.ofReal (1 - ‖w‖ ^ 2) with hf
@@ -698,8 +709,7 @@ theorem exists_sum_one_sub_norm_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
   have hfinal := hfin.trans (hsum.trans (mul_le_mul_right hint _))
   rw [← ENNReal.ofReal_mul hC.le, ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_mul (by positivity)] at hfinal
-  have hL : 0 ≤ Real.log (1 / (1 - s)) :=
-    Real.log_nonneg (one_le_one_div hs1 (by linarith [hs.1]))
+  have hL := log_one_div_one_sub_nonneg hs
   have h4 : Real.log (1 / h) ≤ 4 * (1 + Real.log (1 / (1 - s))) := by
     have e : 1 / h = 4 * (1 / (1 - s)) := by
       rw [hh]
@@ -715,7 +725,7 @@ theorem exists_sum_one_sub_norm_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
 /-- A `δ`-separated set has at most `C / (1 - s)` points in the disk `|a| ≤ s`. -/
 theorem exists_card_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
     ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ s ∈ Ico (0 : ℝ) 1,
-      (∀ a ∈ F, ‖a‖ ≤ s) → (F.card : ℝ) ≤ C / (1 - s) :=by
+      (∀ a ∈ F, ‖a‖ ≤ s) → (F.card : ℝ) ≤ C / (1 - s) := by
   obtain ⟨C, hC, hcomp⟩ := exists_sum_le_lintegral hδ hδ1
   refine ⟨C * (2 * Real.pi) * 4, by positivity, fun F hF s hs hFs ↦ ?_⟩
   have hsum := hcomp F hF s hs hFs (fun _ ↦ 1) measurable_const 1 (by simp)
@@ -753,7 +763,7 @@ to `∑ (1 - ρ(a, z)²)` as soon as `1 - R ≤ (1 - s) / (1 - |z|)`. -/
 theorem exists_sum_tail_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
     ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ s ∈ Ico (0 : ℝ) 1,
       (∀ a ∈ F, ‖a‖ ≤ s) → ∀ z ∈ 𝔻, ∀ R ∈ Icc (0 : ℝ) 1, 1 - R ≤ (1 - s) / (1 - ‖z‖) →
-      (∀ a ∈ F, R ≤ rho a z) → ∑ a ∈ F, (1 - rho a z ^ 2) ≤ C :=by
+      (∀ a ∈ F, R ≤ rho a z) → ∑ a ∈ F, (1 - rho a z ^ 2) ≤ C := by
   obtain ⟨C, hC, hsum⟩ := exists_sum_rpow_le hδ hδ1
   refine ⟨2 * C, by positivity, fun F hF s hs hFs z hz R hR hRs hFR ↦ ?_⟩
   have hz1 := mem_ball_zero_iff.1 hz
@@ -763,9 +773,8 @@ theorem exists_sum_tail_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
   have hpt : ∀ a ∈ F, 1 - rho a z ^ 2 ≤
       (2 * (1 - R)) ^ (1 / 4 : ℝ) * (1 - rho a z ^ 2) ^ (3 / 4 : ℝ) := by
     intro a ha
-    have h0 := rho_nonneg a z
     have h1 := rho_lt_one (hF.subset ha) hz
-    have h2 : 0 < 1 - rho a z ^ 2 := by nlinarith
+    have h2 : 0 < 1 - rho a z ^ 2 := sub_pos.2 (rho_sq_lt_one (hF.subset ha) hz)
     have h3 : 1 - rho a z ^ 2 ≤ 2 * (1 - R) := by nlinarith [hFR a ha]
     calc 1 - rho a z ^ 2
         = (1 - rho a z ^ 2) ^ (1 / 4 : ℝ) * (1 - rho a z ^ 2) ^ (3 / 4 : ℝ) := by
@@ -798,7 +807,7 @@ theorem exists_sum_tail_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
 Then `|B(z)| ≥ C` if `|z| > r` and `ρ(z, Λ) > ε`, with `C > 0` depending only on `Λ` and `ε`. -/
 theorem lemma5_1 {Λ : Set ℂ} (hΛ : IsSeparatedSeq Λ) {ε : ℝ} (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧ ∀ r : ℝ, 0 < r → r < 1 → ∀ z ∈ 𝔻, r < ‖z‖ → (∀ a ∈ Λ, ε < rho z a) →
-      C ≤ ‖∏ᶠ a ∈ {a | a ∈ Λ ∧ ‖a‖ < r}, (z - a) / (1 - conj a * z)‖ :=by
+      C ≤ ‖∏ᶠ a ∈ {a | a ∈ Λ ∧ ‖a‖ < r}, (z - a) / (1 - conj a * z)‖ := by
   obtain ⟨δ, hδ, hδ1, hsep⟩ := hΛ.exists_sepBy
   obtain ⟨C, -, htail⟩ := exists_sum_tail_le hδ hδ1
   refine ⟨Real.exp (-(C / ε)), Real.exp_pos _, fun r hr hr1 z hz hrz hfar ↦ ?_⟩

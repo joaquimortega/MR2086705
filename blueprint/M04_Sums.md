@@ -77,3 +77,10 @@ theorem lemma5_1 {Λ : Set ℂ} (hΛ : IsSeparatedSeq Λ) {ε : ℝ} (hε : 0 < 
 ```
 Let `δ ≤ 1/2` be a separation constant, `F` the finite set of the product (`finprod_mem_eq_finite_toFinset_prod`). Each factor has modulus `ρ(z,a)`. `-log ∏ = ∑ G_a(z) ≤ (1/ε)∑(1-ρ²)`
 (`green_le_of_le_rho`), and the tail estimate with `R = 0`, `s = r`: `(1-s)/(1-|z|) ≥ 1`. So `C = e^{-C₁/ε}`. (If `ε ≥ 1` and `Λ ≠ ∅` there is no such `z`.)
+
+## Implementation notes
+All statements are proved. Differences from the text above:
+* `exists_sum_le_lintegral` uses, instead of `D_a`, the Euclidean disks of centre `a` and radius `(δ/4)(1-|a|)` contained in them, whose measure is explicit.
+* `exists_sum_rpow_le`: the rotation that puts `z` on the positive axis is made in the disk, before passing to polar coordinates; so no periodicity of the angular integral is needed.
+* Also in this module, since they are used here or in several later modules: `SepBy.image_mob` (planned in M05), and the elementary facts on `log(1/x)`: `log_one_div_one_sub_pos`,
+  `log_one_div_one_sub_nonneg`, `le_log_one_div_iff`, `log_one_div_le_iff`.

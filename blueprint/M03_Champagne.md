@@ -101,3 +101,11 @@ theorem harmonicMeasure_single_bubble (ha : a ∈ 𝔻) {s : ℝ} (hs : 0 < s) (
       Real.log ‖a‖ / Real.log s
 ```
 `𝔻 \ D(a,s) = champagne {a} (fun _ ↦ s)`. `w = G_a / log(1/s)` is harmonic, `0` on the circle, `1` on `∂D(a,s)`; `w(0) = log(1/|a|)/log(1/s)`. Both comparison lemmas.
+
+## Implementation notes
+All statements are proved. Differences from the text above:
+* Connectedness: the outer radius `r'_a` of the annulus around `D(a, r_a)` is the minimum of `ρ(a,·)` on the compact set `closedBall 0 1 \ champagne (Λ \ {a}) r` (`exists_annulus_subset`).
+  No neighbourhood argument is needed.
+* `harmonicMeasure_localChampagne_mob`: the radius `1 - r` is replaced by `min (1 - r) (1/2)`. This is the same domain, and the radius is admissible also if there is no bubble and `r ≤ 0`.
+* Added: `champagne_subset_sdiff` and `closure_champagne_subset_sdiff` (the centres are not in the closure of the domain), used in M03, M06, M07 and M08.
+* The normalized Green function `G_a / log(1/r_a)` of the union bound and of (2.3) is one private lemma, `exists_bubble_solution`.

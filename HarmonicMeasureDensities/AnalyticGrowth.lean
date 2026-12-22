@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HarmonicMeasureDensities.Density
-public import TauCeti.Analysis.InnerProductSpace.Harmonic.LogNorm
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 public import TauCeti.Analysis.Complex.Conformal.Laplacian
 
@@ -57,35 +56,45 @@ private def gfun (Y : ℝ) : ℝ → ℝ :=
 private def kfun (Y t : ℝ) : ℝ :=
   Real.log (1 - Real.exp (-Y)) / 2 + (∫ s in (1 - Real.exp (-Y))..t, gfun Y s) / 2
 
+/-- `T = 1 - e^{-Y} > 0`. -/
 private theorem cut_pos (hY : 0 < Y) : 0 < 1 - Real.exp (-Y) :=
   sub_pos.2 (Real.exp_lt_one_iff.2 (neg_lt_zero.2 hY))
 
+/-- `T = 1 - e^{-Y} < 1`. -/
 private theorem cut_lt_one : 1 - Real.exp (-Y) < 1 :=
   sub_lt_self _ (Real.exp_pos _)
 
+/-- The number `√(1 - e^{-t})` lies in `[0, 1)`. -/
+private theorem sqrt_cut_mem (t : ℝ) : √(1 - Real.exp (-t)) ∈ Ico (0 : ℝ) 1 := by
+  refine ⟨Real.sqrt_nonneg _, ?_⟩
+  rw [Real.sqrt_lt' one_pos, one_pow]
+  exact cut_lt_one
+
+/-- `log (1 / (1 - t)) ≤ Y` for `t ≤ T`. -/
 private theorem log_le_of_le_cut (h : t ≤ 1 - Real.exp (-Y)) :
-    Real.log (1 / (1 - t)) ≤ Y := by
-  have h1 : Real.exp (-Y) ≤ 1 - t := by linarith
-  rw [one_div, Real.log_inv, neg_le]
-  exact (Real.le_log_iff_exp_le ((Real.exp_pos _).trans_le h1)).2 h1
+    Real.log (1 / (1 - t)) ≤ Y :=
+  (log_one_div_le_iff (sub_pos.2 (h.trans_lt cut_lt_one))).2 (le_sub_comm.1 h)
 
+/-- `log (1 / (1 - t)) ≥ Y` for `T ≤ t < 1`. -/
 private theorem le_log_of_cut_le (h : 1 - Real.exp (-Y) ≤ t) (ht : t < 1) :
-    Y ≤ Real.log (1 / (1 - t)) := by
-  rw [one_div, Real.log_inv, le_neg]
-  exact (Real.log_le_iff_le_exp (sub_pos.2 ht)).2 (by linarith)
+    Y ≤ Real.log (1 / (1 - t)) :=
+  (le_log_one_div_iff (sub_pos.2 ht)).2 (sub_le_comm.1 h)
 
+/-- The cut-off vanishes for `t ≥ T`. -/
 private theorem max_eq_zero_of_cut_le (hY : 0 < Y) (h : 1 - Real.exp (-Y) ≤ t) (ht : t < 1) :
     max (1 - Real.log (1 / (1 - t)) / Y) 0 = 0 := by
   refine max_eq_right (sub_nonpos.2 ?_)
   rw [le_div_iff₀ hY, one_mul]
   exact le_log_of_cut_le h ht
 
+/-- The positive part in the cut-off is superfluous for `t ≤ T`. -/
 private theorem max_eq_of_le_cut (hY : 0 < Y) (h : t ≤ 1 - Real.exp (-Y)) :
     max (1 - Real.log (1 / (1 - t)) / Y) 0 = 1 - Real.log (1 / (1 - t)) / Y := by
   refine max_eq_left (sub_nonneg.2 ?_)
   rw [div_le_one hY]
   exact log_le_of_le_cut h
 
+/-- `(x₊²)' = 2 x₊`. -/
 private theorem hasDerivAt_sq_max (x : ℝ) :
     HasDerivAt (fun x : ℝ ↦ max x 0 ^ 2) (2 * max x 0) x := by
   rcases lt_trichotomy x 0 with h | rfl | h
@@ -111,6 +120,7 @@ private theorem hasDerivAt_sq_max (x : ℝ) :
     filter_upwards [Ioi_mem_nhds h] with y hy
     rw [max_eq_left (le_of_lt hy)]
 
+/-- The derivative of `log (1 / (1 - s))`. -/
 private theorem hasDerivAt_log_one_div (hs : s < 1) :
     HasDerivAt (fun s ↦ Real.log (1 / (1 - s))) (1 / (1 - s)) s := by
   have h := (((hasDerivAt_id s).const_sub 1).log (sub_pos.2 hs).ne').neg
@@ -121,6 +131,7 @@ private theorem hasDerivAt_log_one_div (hs : s < 1) :
   refine h.congr_deriv ?_
   simp [neg_div]
 
+/-- The derivative of `defect Y`. -/
 private theorem hasDerivAt_defect (hs : s < 1) :
     HasDerivAt (defect Y)
       (2 * max (1 - Real.log (1 / (1 - s)) / Y) 0 / ((1 - s) * Y)) s := by
@@ -130,6 +141,7 @@ private theorem hasDerivAt_defect (hs : s < 1) :
   rw [div_mul_eq_div_div]
   ring
 
+/-- `defect Y` is `C¹` on `(-∞, 1)`. -/
 private theorem contDiffOn_defect : ContDiffOn ℝ 1 (defect Y) (Iio 1) := by
   rw [show (1 : WithTop ℕ∞) = 0 + 1 from rfl, contDiffOn_succ_iff_deriv_of_isOpen isOpen_Iio]
   refine ⟨fun s hs ↦ (hasDerivAt_defect hs).differentiableAt.differentiableWithinAt, by simp,
@@ -141,6 +153,7 @@ private theorem contDiffOn_defect : ContDiffOn ℝ 1 (defect Y) (Iio 1) := by
   exact ((continuousOn_const.mul ((continuousOn_const.sub (h.div_const Y)).sup
     continuousOn_const)).div (by fun_prop) fun s hs ↦ (sub_pos.2 hs).ne').div_const Y
 
+/-- `defect Y` is analytic at `0`, because the cut-off is positive there. -/
 private theorem analyticAt_defect : AnalyticAt ℝ (defect Y) 0 := by
   have hl : AnalyticAt ℝ (fun s : ℝ ↦ Real.log (1 / (1 - s))) 0 := by
     refine AnalyticAt.log ?_ (by norm_num)
@@ -155,6 +168,7 @@ private theorem analyticAt_defect : AnalyticAt ℝ (defect Y) 0 := by
   filter_upwards [hc.eventually (lt_mem_nhds h0)] with s hs
   rw [defect, max_eq_left hs.le]
 
+/-- `gfun Y` is `C¹` on `(-∞, 1)`, also at `0`. -/
 private theorem contDiffOn_gfun : ContDiffOn ℝ 1 (gfun Y) (Iio 1) := by
   intro s hs
   refine ContDiffAt.contDiffWithinAt ?_
@@ -168,13 +182,16 @@ private theorem contDiffOn_gfun : ContDiffOn ℝ 1 (gfun Y) (Iio 1) := by
     exact (dslope_eventuallyEq_slope_of_ne _ h0).trans
       (Eventually.of_forall fun x ↦ by rw [slope_def_module, smul_eq_mul])
 
+/-- `defect Y` vanishes at `0`. -/
 private theorem defect_zero : defect Y 0 = 0 := by
   simp [defect]
 
+/-- `gfun Y s = defect Y s / s`, without denominators. -/
 private theorem mul_gfun (s : ℝ) : s * gfun Y s = defect Y s := by
   have := sub_smul_dslope (defect Y) 0 s
   simpa [gfun, defect_zero] using this
 
+/-- `gfun Y ≥ 0` on `[0, 1)`. -/
 private theorem gfun_nonneg (hY : 0 < Y) (hs0 : 0 ≤ s) (hs : s < 1) : 0 ≤ gfun Y s := by
   rcases hs0.eq_or_lt with rfl | h
   · have hd := (hasDerivAt_defect (Y := Y) (s := 0) one_pos).deriv
@@ -183,22 +200,23 @@ private theorem gfun_nonneg (hY : 0 < Y) (hs0 : 0 ≤ s) (hs : s < 1) : 0 ≤ gf
     linarith
   · refine nonneg_of_mul_nonneg_right ?_ h
     rw [mul_gfun, defect, sub_nonneg]
-    have hy : 0 ≤ Real.log (1 / (1 - s)) :=
-      Real.log_nonneg (by rw [le_div_iff₀ (sub_pos.2 hs)]; linarith)
     refine pow_le_one₀ (le_max_right _ _) (max_le ?_ zero_le_one)
-    exact sub_le_self _ (div_nonneg hy hY.le)
+    exact sub_le_self _ (div_nonneg (log_one_div_one_sub_nonneg ⟨hs0, hs⟩) hY.le)
 
+/-- `gfun Y` is integrable on the compact intervals of `(-∞, 1)`. -/
 private theorem intervalIntegrable_gfun {a b : ℝ} (ha : a < 1) (hb : b < 1) :
     IntervalIntegrable (gfun Y) volume a b :=
   (contDiffOn_gfun.continuousOn.mono fun x (hx : x ∈ uIcc a b) ↦
     show x < 1 from (show x ≤ max a b from hx.2).trans_lt (max_lt ha hb)).intervalIntegrable
 
+/-- `k' = gfun / 2`. -/
 private theorem hasDerivAt_kfun (ht : t < 1) : HasDerivAt (kfun Y) (gfun Y t / 2) t := by
   have hc : ContinuousOn (gfun Y) (Iio 1) := contDiffOn_gfun.continuousOn
   exact ((intervalIntegral.integral_hasDerivAt_right (intervalIntegrable_gfun cut_lt_one ht)
     (hc.stronglyMeasurableAtFilter isOpen_Iio t ht)
     (hc.continuousAt (Iio_mem_nhds ht))).div_const 2).const_add _
 
+/-- `k` is `C²` on `(-∞, 1)`. -/
 private theorem contDiffOn_kfun : ContDiffOn ℝ 2 (kfun Y) (Iio 1) := by
   rw [show (2 : WithTop ℕ∞) = 1 + 1 from rfl, contDiffOn_succ_iff_deriv_of_isOpen isOpen_Iio]
   refine ⟨fun t ht ↦ (hasDerivAt_kfun ht).differentiableAt.differentiableWithinAt, by simp, ?_⟩
@@ -221,6 +239,7 @@ private theorem deriv_kfun_comb (ht : t < 1) :
   rw [he.deriv_eq, he.self_of_nhds, (hg.div_const 2).deriv]
   linarith
 
+/-- `k(t) = ½ log t` for `t ≥ T`. -/
 private theorem kfun_of_cut_le (hY : 0 < Y) (h : 1 - Real.exp (-Y) ≤ t) (ht : t < 1) :
     kfun Y t = Real.log t / 2 := by
   have hT := cut_pos hY
@@ -236,6 +255,7 @@ private theorem kfun_of_cut_le (hY : 0 < Y) (h : 1 - Real.exp (-Y) ≤ t) (ht : 
   rw [kfun, e, integral_inv_of_pos hT ht0, Real.log_div ht0.ne' hT.ne']
   ring
 
+/-- `q_Y(t) = k(t) - ½ log t` on `(0, 1)`. -/
 private theorem smoothProfile_eq (hY : 0 < Y) (ht0 : 0 < t) (ht : t < 1) :
     smoothProfile Y t = kfun Y t - Real.log t / 2 := by
   have hT := cut_pos hY
@@ -261,6 +281,7 @@ private theorem smoothProfile_eq (hY : 0 < Y) (ht0 : 0 < t) (ht : t < 1) :
     intervalIntegral.integral_symm t]
   ring
 
+/-- `q_Y ≥ 0`. -/
 private theorem smoothProfile_nonneg (ht0 : 0 ≤ t) : 0 ≤ smoothProfile Y t := by
   unfold smoothProfile
   split_ifs with h
@@ -268,6 +289,7 @@ private theorem smoothProfile_nonneg (ht0 : 0 ≤ t) : 0 ≤ smoothProfile Y t :
     exact div_nonneg (sq_nonneg _) (ht0.trans hs.1)
   · exact le_rfl
 
+/-- `k` is nondecreasing on `[0, 1)`. -/
 private theorem kfun_monotoneOn (hY : 0 < Y) : MonotoneOn (kfun Y) (Ico 0 1) := by
   refine monotoneOn_of_deriv_nonneg (convex_Ico _ _)
     (contDiffOn_kfun.continuousOn.mono fun _ h ↦ h.2)
@@ -277,6 +299,7 @@ private theorem kfun_monotoneOn (hY : 0 < Y) : MonotoneOn (kfun Y) (Ico 0 1) := 
   · rw [(hasDerivAt_kfun ht.2).deriv]
     exact div_nonneg (gfun_nonneg hY ht.1.le ht.2) zero_le_two
 
+/-- `k ≤ 0` on `[0, 1)`. -/
 private theorem kfun_nonpos (hY : 0 < Y) (ht0 : 0 ≤ t) (ht : t < 1) : kfun Y t ≤ 0 := by
   have hm : max t (1 - Real.exp (-Y)) < 1 := max_lt ht cut_lt_one
   have hm0 : 0 ≤ max t (1 - Real.exp (-Y)) := ht0.trans (le_max_left _ _)
@@ -313,11 +336,10 @@ private theorem laplacian_radial {F : ℝ → ℝ} {w : ℂ} (hF : ContDiffAt �
   push_cast
   ring
 
+/-- `|φ_a'(z)| = (1 - ρ(a, z)²) / (1 - |z|²)`. -/
 private theorem norm_deriv_mob {a z : ℂ} (ha : a ∈ 𝔻) (hz : z ∈ 𝔻) :
     ‖deriv (mob a) z‖ = (1 - rho a z ^ 2) / (1 - ‖z‖ ^ 2) := by
-  have hd : 1 - conj a * z ≠ 0 :=
-    TauCeti.one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
-      (mem_ball_zero_iff.1 hz).le (mem_ball_zero_iff.1 ha)
+  have hd : 1 - conj a * z ≠ 0 := one_sub_conj_mul_ne_zero ha (ball_subset_closedBall hz)
   have h : HasDerivAt (mob a)
       ((-1 * (1 - conj a * z) - (a - z) * -(conj a * 1)) / (1 - conj a * z) ^ 2) z :=
     ((hasDerivAt_id z).const_sub a).div (((hasDerivAt_id z).const_mul (conj a)).const_sub 1) hd
@@ -366,11 +388,9 @@ private theorem exists_local_finset (hΛ : IsSeparatedSeq Λ) (hY : 0 < Y) {z₀
     (hz₀ : z₀ ∈ 𝔻) :
     ∃ S : Finset ℂ, (S : Set ℂ) ⊆ Λ ∧ (z₀ ∈ Λ → z₀ ∈ S) ∧ ∀ᶠ z in 𝓝 z₀, z ∈ 𝔻 ∧
       (∀ a ∈ Λ, a ∉ S → 1 - Real.exp (-Y) ≤ rho a z ^ 2) ∧ (z ∈ Λ → z = z₀) := by
-  set c := √(1 - Real.exp (-Y)) with hc
+  set c := √(1 - Real.exp (-Y))
   have hc2 : c ^ 2 = 1 - Real.exp (-Y) := Real.sq_sqrt (cut_pos hY).le
-  have hc1 : c < 1 := by
-    rw [hc, Real.sqrt_lt' one_pos, one_pow]
-    exact cut_lt_one
+  have hc1 : c < 1 := (sqrt_cut_mem Y).2
   have hfin := hΛ.finite_setOf_rho_lt (z := z₀) (r := (1 + c) / 2) hz₀ (by linarith)
   refine ⟨hfin.toFinset, fun a ha ↦ (hfin.mem_toFinset.1 ha).1, fun h ↦ ?_, ?_⟩
   · refine hfin.mem_toFinset.2 ⟨h, ?_⟩
@@ -408,9 +428,7 @@ private theorem exists_factor {f : ℂ → ℂ} (hf : HasZeroSet f Λ) {z₀ : �
   · exact ⟨f, hfa, fun h0 ↦ h ((hf.eq_zero_iff z₀ hz₀).1 h0),
       Eventually.of_forall fun z ↦ (mul_one _).symm⟩
   have h0 : f z₀ = 0 := (hf.eq_zero_iff z₀ hz₀).2 h
-  have hd : 1 - conj z₀ * z₀ ≠ 0 :=
-    TauCeti.one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
-      (mem_ball_zero_iff.1 hz₀).le (mem_ball_zero_iff.1 hz₀)
+  have hd : 1 - conj z₀ * z₀ ≠ 0 := one_sub_conj_mul_ne_zero hz₀ (ball_subset_closedBall hz₀)
   have hds : AnalyticAt ℂ (dslope f z₀) z₀ := by
     obtain ⟨p, hp⟩ := hfa
     exact ⟨_, hp.dslope_fslope⟩
@@ -438,7 +456,7 @@ private theorem laplacian_local {f₁ : ℂ → ℂ} {S : Finset ℂ} (hY : 0 < 
       ∑ a ∈ S, (1 - rho a z₀ ^ 2) * max (1 - Real.log (1 / (1 - rho a z₀ ^ 2)) / Y) 0 / Y := by
   intro w
   have hρ : ∀ a ∈ S, rho a z₀ ^ 2 < 1 := fun a ha ↦
-    pow_lt_one₀ (rho_nonneg _ _) (rho_lt_one (hS a ha) hz₀) two_ne_zero
+    rho_sq_lt_one (hS a ha) hz₀
   have hk : ∀ a ∈ S, ContDiffAt ℝ 2 (kfun Y) (‖mob a z₀‖ ^ 2) := fun a ha ↦ by
     rw [norm_mob]
     exact contDiffOn_kfun.contDiffAt (Iio_mem_nhds (hρ a ha))
@@ -549,6 +567,14 @@ private theorem smoothed_spec (hΛ : IsSeparatedSeq Λ) {f : ℂ → ℂ} (hf : 
 
 /-! ## Comparison of `smoothed` with `log (‖f‖ / ρ(·, Λ))` -/
 
+/-- The points with `ρ(a, z)² < 1 - e^{-Y}`, as a finite set. -/
+private theorem exists_finset_near (Y : ℝ) (hΛ : IsSeparatedSeq Λ) {z : ℂ} (hz : z ∈ 𝔻) :
+    ∃ F : Finset ℂ, ∀ a, a ∈ F ↔ a ∈ Λ ∧ rho a z ^ 2 < 1 - Real.exp (-Y) := by
+  have hfin : {a | a ∈ Λ ∧ rho a z ^ 2 < 1 - Real.exp (-Y)}.Finite :=
+    (hΛ.finite_setOf_rho_lt (r := √(1 - Real.exp (-Y))) hz
+      (sqrt_cut_mem Y).2).subset fun a ha ↦ ⟨ha.1, Real.lt_sqrt_of_sq_lt ha.2⟩
+  exact ⟨hfin.toFinset, fun a ↦ hfin.mem_toFinset⟩
+
 /-- The points of `Λ` with `ρ(a, z)² < 1 - e^{-Y}` are boundedly many. -/
 private theorem exists_card_near (hΛ : IsSeparatedSeq Λ) :
     ∃ N : ℝ, 0 ≤ N ∧ ∀ z ∈ 𝔻, ∀ F : Finset ℂ,
@@ -561,17 +587,20 @@ private theorem exists_card_near (hΛ : IsSeparatedSeq Λ) :
     (H F (hsep.mono fun a ha ↦ (hF a ha).1) z hz)
   exact pow_le_pow_left₀ (Real.exp_pos _).le (by linarith [(hF a ha).2]) 2
 
+/-- `ρ(z, Λ) ≥ 0`. -/
 private theorem rhoSet_nonneg (z : ℂ) (Λ : Set ℂ) : 0 ≤ rhoSet z Λ := by
   refine le_csInf (insert_nonempty _ _) fun x hx ↦ ?_
   rcases hx with rfl | ⟨a, -, rfl⟩
   exacts [zero_le_one, rho_nonneg _ _]
 
+/-- `ρ(z, Λ)` is at most `1` and at most `ρ(z, a)` for `a ∈ Λ`. -/
 private theorem rhoSet_le {z : ℂ} {x : ℝ} (hx : x ∈ insert 1 (rho z '' Λ)) :
     rhoSet z Λ ≤ x :=
   csInf_le ⟨0, fun y hy ↦ by
     rcases hy with rfl | ⟨a, -, rfl⟩
     exacts [zero_le_one, rho_nonneg _ _]⟩ hx
 
+/-- `ρ(z, Λ) = 0` for `z ∈ Λ`. -/
 private theorem rhoSet_of_mem {z : ℂ} (hz : z ∈ Λ) : rhoSet z Λ = 0 :=
   le_antisymm (rhoSet_le (mem_insert_of_mem _ ⟨z, hz, rho_self z⟩))
     (rhoSet_nonneg _ _)
@@ -587,13 +616,7 @@ private theorem exists_sum_profile_bound (hΛ : IsSeparatedSeq Λ) (hY : 0 < Y) 
   have hk0 := kfun_nonpos hY le_rfl one_pos
   have hlT : Real.log (1 - Real.exp (-Y)) ≤ 0 := Real.log_nonpos hT.le cut_lt_one.le
   refine ⟨-kfun Y 0 + N * Real.log (2 / δ) - Real.log (1 - Real.exp (-Y)), fun z hz hzΛ ↦ ?_⟩
-  have hfin : {a | a ∈ Λ ∧ rho a z ^ 2 < 1 - Real.exp (-Y)}.Finite :=
-    (hΛ.finite_setOf_rho_lt (r := √(1 - Real.exp (-Y))) hz
-      (by rw [Real.sqrt_lt' one_pos, one_pow]; exact cut_lt_one)).subset fun a ha ↦
-      ⟨ha.1, Real.lt_sqrt_of_sq_lt ha.2⟩
-  set F := hfin.toFinset
-  have hmem : ∀ a, a ∈ F ↔ a ∈ Λ ∧ rho a z ^ 2 < 1 - Real.exp (-Y) := fun a ↦
-    hfin.mem_toFinset
+  obtain ⟨F, hmem⟩ := exists_finset_near Y hΛ hz
   have hsum : ∑ᶠ a ∈ Λ, smoothProfile Y (rho a z ^ 2) =
       ∑ a ∈ F, smoothProfile Y (rho a z ^ 2) := by
     refine finsum_mem_eq_sum_of_subset (t := F) _ (fun a ha ↦ ?_)
@@ -693,7 +716,7 @@ theorem exists_smoothing (hΛ : IsSeparatedSeq Λ) {f : ℂ → ℂ} (hf : HasZe
     · have h1 : 1 - Real.exp (-Y) ≤ rho a z ^ 2 :=
         not_lt.1 fun h ↦ haF ((hF a).2 ⟨hSΛ ha, h⟩)
       rw [max_eq_zero_of_cut_le hY h1
-        (pow_lt_one₀ (rho_nonneg _ _) (rho_lt_one (hΛ.subset (hSΛ ha)) hz) two_ne_zero),
+        (rho_sq_lt_one (hΛ.subset (hSΛ ha)) hz),
         mul_zero, zero_div]
 
 /-! ## The weighted sum `m_Y` -/
@@ -701,6 +724,36 @@ theorem exists_smoothing (hΛ : IsSeparatedSeq Λ) {f : ℂ → ℂ} (hf : HasZe
 /-- `∑_{a ∈ F} (1 - ρ²) (1 - y_a / Y) / Y`, where `y_a = log (1 / (1 - ρ(a, z)²))`. -/
 private def mSum (Y : ℝ) (F : Finset ℂ) (z : ℂ) : ℝ :=
   ∑ a ∈ F, (1 - rho a z ^ 2) * (1 - Real.log (1 / (1 - rho a z ^ 2)) / Y) / Y
+
+/-- The factor `1 - y / Y` of a term of `m_Y` lies in `[0, 1]`. -/
+private theorem one_sub_div_mem_Icc (hY : 0 < Y) (h0 : 0 ≤ t) (h : t < 1 - Real.exp (-Y)) :
+    1 - Real.log (1 / (1 - t)) / Y ∈ Icc (0 : ℝ) 1 :=
+  ⟨sub_nonneg.2 ((div_le_one hY).2 (log_le_of_le_cut h.le)), sub_le_self _
+    (div_nonneg (log_one_div_one_sub_nonneg ⟨h0, h.trans cut_lt_one⟩) hY.le)⟩
+
+/-- `0 ≤ m_Y`. -/
+private theorem mSum_nonneg (hY : 0 < Y) {F : Finset ℂ} {z : ℂ}
+    (hF : ∀ a ∈ F, rho a z ^ 2 < 1 - Real.exp (-Y)) : 0 ≤ mSum Y F z :=
+  Finset.sum_nonneg fun a ha ↦ div_nonneg (mul_nonneg
+    (sub_nonneg.2 ((hF a ha).trans cut_lt_one).le)
+    (one_sub_div_mem_Icc hY (sq_nonneg _) (hF a ha)).1) hY.le
+
+/-- `m_Y` is at most the number of its terms divided by `Y`. -/
+private theorem mSum_le_card_div (hY : 0 < Y) {F : Finset ℂ} {z : ℂ}
+    (hF : ∀ a ∈ F, rho a z ^ 2 < 1 - Real.exp (-Y)) : mSum Y F z ≤ F.card / Y := by
+  rw [mSum, ← Finset.sum_div, Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
+  refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun a ha ↦ ?_) hY.le
+  obtain ⟨h1, h2⟩ := one_sub_div_mem_Icc hY (sq_nonneg _) (hF a ha)
+  exact (mul_le_of_le_one_left h1 (sub_le_self _ (sq_nonneg _))).trans h2
+
+/-- For large `Y` the error `B / Y` is at most `d / 2`. -/
+private theorem exists_div_le_half {B d : ℝ} (hB : 0 ≤ B) (hd : 0 < d) :
+    ∃ Y : ℝ, 0 < Y ∧ B / Y ≤ d / 2 := by
+  have hY : 0 < 2 * B / d + 1 := by positivity
+  refine ⟨_, hY, ?_⟩
+  rw [div_le_iff₀ hY]
+  have : d / 2 * (2 * B / d + 1) = B + d / 2 := by field_simp
+  linarith
 
 /-- The integral of a finite sum of step functions. -/
 private theorem integral_sum_step {ι : Type*} (F : Finset ι) (w y : ι → ℝ)
@@ -722,31 +775,29 @@ private theorem integral_sum_step {ι : Type*} (F : Finset ι) (w y : ι → ℝ
 
 /-- `m_Y = Y⁻² ∫₀^Y N(t) dt`, with `N(t) = ∑_{y_a < t} (1 - ρ²)`. -/
 private theorem mSum_eq_integral (hY : 0 < Y) {F : Finset ℂ} {z : ℂ}
-    (hF : ∀ a ∈ F, rho a z < 1 ∧ rho a z ^ 2 < 1 - Real.exp (-Y)) :
+    (hF : ∀ a ∈ F, rho a z ^ 2 < 1 - Real.exp (-Y)) :
     let N : ℝ → ℝ := fun t ↦ ∑ a ∈ F,
       (Ioi (Real.log (1 / (1 - rho a z ^ 2)))).indicator (fun _ ↦ 1 - rho a z ^ 2) t
     IntervalIntegrable N volume 0 Y ∧ mSum Y F z = (∫ t in (0 : ℝ)..Y, N t) / Y ^ 2 := by
   intro N
-  have h0 : ∀ a ∈ F, 0 ≤ Real.log (1 / (1 - rho a z ^ 2)) := by
-    intro a ha
-    have h2 : rho a z ^ 2 < 1 := pow_lt_one₀ (rho_nonneg _ _) (hF a ha).1 two_ne_zero
-    refine Real.log_nonneg ?_
-    rw [le_div_iff₀ (sub_pos.2 h2), one_mul]
-    exact sub_le_self _ (sq_nonneg _)
+  have h0 : ∀ a ∈ F, 0 ≤ Real.log (1 / (1 - rho a z ^ 2)) := fun a ha ↦
+    log_one_div_one_sub_nonneg ⟨sq_nonneg _, (hF a ha).trans cut_lt_one⟩
   obtain ⟨hi, he⟩ := integral_sum_step F (fun a ↦ 1 - rho a z ^ 2)
     (fun a ↦ Real.log (1 / (1 - rho a z ^ 2))) h0
-    (fun a ha ↦ log_le_of_le_cut (hF a ha).2.le) hY.le
+    (fun a ha ↦ log_le_of_le_cut (hF a ha).le) hY.le
   refine ⟨hi, ?_⟩
   rw [he, mSum, Finset.sum_div]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   have := hY.ne'
   field_simp
 
+/-- A sum of step functions at `t` is the sum over the jumps before `t`. -/
 private theorem step_sum_eq (F : Finset ℂ) (w y : ℂ → ℝ) (t : ℝ) :
     ∑ a ∈ F, (Ioi (y a)).indicator (fun _ ↦ w a) t = ∑ a ∈ F with y a < t, w a := by
   rw [Finset.sum_filter]
   exact Finset.sum_congr rfl fun a _ ↦ by simp [indicator_apply]
 
+/-- The integral of an affine function. -/
 private theorem integral_linear (A B Y : ℝ) :
     ∫ t in (0 : ℝ)..Y, (A * t + B) = A * Y ^ 2 / 2 + B * Y := by
   rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
@@ -767,20 +818,16 @@ private theorem exists_le_mSum (hΛ : IsSeparatedSeq Λ) {α' C₀ : ℝ} (hα :
   obtain ⟨δ, hδ, hδ1, hsep⟩ := hΛ.exists_sepBy
   obtain ⟨C₂, hC₂, H⟩ := exists_sum_sq_le hδ hδ1
   refine ⟨2 * C₀ + C₂, by positivity, fun Y hY z hz F hF ↦ ?_⟩
-  have hF' : ∀ a ∈ F, rho a z < 1 ∧ rho a z ^ 2 < 1 - Real.exp (-Y) := fun a ha ↦
-    ⟨rho_lt_one (hΛ.subset ((hF a).1 ha).1) hz, ((hF a).1 ha).2⟩
+  have hF' : ∀ a ∈ F, rho a z ^ 2 < 1 - Real.exp (-Y) := fun a ha ↦ ((hF a).1 ha).2
   obtain ⟨hi, he⟩ := mSum_eq_integral hY hF'
   have key : ∀ t ∈ Icc 0 Y, 2 * α' * t + -(2 * C₀ + C₂) ≤ ∑ a ∈ F,
       (Ioi (Real.log (1 / (1 - rho a z ^ 2)))).indicator (fun _ ↦ 1 - rho a z ^ 2) t := by
     intro t ht
-    set R := √(1 - Real.exp (-t)) with hR
+    set R := √(1 - Real.exp (-t))
     have he0 : 0 ≤ 1 - Real.exp (-t) :=
       sub_nonneg.2 (Real.exp_le_one_iff.2 (neg_nonpos.2 ht.1))
     have hR2 : R ^ 2 = 1 - Real.exp (-t) := Real.sq_sqrt he0
-    have hR0 : 0 ≤ R := Real.sqrt_nonneg _
-    have hR1 : R < 1 := by
-      rw [hR, Real.sqrt_lt' one_pos, one_pow]
-      exact cut_lt_one
+    obtain ⟨hR0, hR1⟩ : R ∈ Ico (0 : ℝ) 1 := sqrt_cut_mem t
     obtain ⟨G, hG, hsum⟩ := hL z hz R ⟨hR0, hR1⟩
     have hlog : t ≤ Real.log (1 / (1 - R)) := by
       refine le_log_of_cut_le ?_ hR1
@@ -813,8 +860,7 @@ private theorem exists_le_mSum (hΛ : IsSeparatedSeq Λ) {α' C₀ : ℝ} (hα :
     refine le_trans ?_ (Finset.sum_le_sum_of_subset_of_nonneg hsub fun a ha _ ↦ ?_)
     · have := mul_le_mul_of_nonneg_left hlog hα
       linarith
-    · have h1 := (hF' a (Finset.mem_filter.1 ha).1).1
-      exact sub_nonneg.2 (pow_le_one₀ (rho_nonneg _ _) h1.le)
+    · exact sub_nonneg.2 ((hF' a (Finset.mem_filter.1 ha).1).trans cut_lt_one).le
   have hint := intervalIntegral.integral_mono_on hY.le
     (Continuous.intervalIntegrable (by fun_prop) _ _) hi key
   rw [integral_linear] at hint
@@ -825,26 +871,22 @@ private theorem exists_le_mSum (hΛ : IsSeparatedSeq Λ) {α' C₀ : ℝ} (hα :
   ring
 
 /-- Upper bound `m_Y ≤ α' + C / Y`. -/
-private theorem exists_mSum_le (hΛ : Λ ⊆ 𝔻) {α' C₀ : ℝ} (hα : 0 ≤ α')
+private theorem exists_mSum_le {α' C₀ : ℝ} (hα : 0 ≤ α')
     (hU : UpperSum Λ α' C₀) (hC₀ : 0 ≤ C₀) :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ Y : ℝ, 0 < Y → ∀ z ∈ 𝔻, ∀ F : Finset ℂ,
       (∀ a, a ∈ F ↔ a ∈ Λ ∧ rho a z ^ 2 < 1 - Real.exp (-Y)) → mSum Y F z ≤ α' + B / Y := by
   refine ⟨2 * α' * Real.log 2 + 2 * C₀, by positivity, fun Y hY z hz F hF ↦ ?_⟩
-  have hF' : ∀ a ∈ F, rho a z < 1 ∧ rho a z ^ 2 < 1 - Real.exp (-Y) := fun a ha ↦
-    ⟨rho_lt_one (hΛ ((hF a).1 ha).1) hz, ((hF a).1 ha).2⟩
+  have hF' : ∀ a ∈ F, rho a z ^ 2 < 1 - Real.exp (-Y) := fun a ha ↦ ((hF a).1 ha).2
   obtain ⟨hi, he⟩ := mSum_eq_integral hY hF'
   have key : ∀ t ∈ Icc 0 Y, ∑ a ∈ F,
       (Ioi (Real.log (1 / (1 - rho a z ^ 2)))).indicator (fun _ ↦ 1 - rho a z ^ 2) t ≤
         2 * α' * t + (2 * α' * Real.log 2 + 2 * C₀) := by
     intro t ht
-    set R := √(1 - Real.exp (-t)) with hR
+    set R := √(1 - Real.exp (-t))
     have he0 : 0 ≤ 1 - Real.exp (-t) :=
       sub_nonneg.2 (Real.exp_le_one_iff.2 (neg_nonpos.2 ht.1))
     have hR2 : R ^ 2 = 1 - Real.exp (-t) := Real.sq_sqrt he0
-    have hR0 : 0 ≤ R := Real.sqrt_nonneg _
-    have hR1 : R < 1 := by
-      rw [hR, Real.sqrt_lt' one_pos, one_pow]
-      exact cut_lt_one
+    obtain ⟨hR0, hR1⟩ : R ∈ Ico (0 : ℝ) 1 := sqrt_cut_mem t
     have hlog : Real.log (1 / (1 - R)) ≤ t + Real.log 2 := by
       have h1 : Real.exp (-t) / 2 ≤ 1 - R := by
         have : (1 - R) * (1 + R) = Real.exp (-t) := by linear_combination -hR2
@@ -860,7 +902,7 @@ private theorem exists_mSum_le (hΛ : Λ ⊆ 𝔻) {α' C₀ : ℝ} (hα : 0 ≤
     have hGm : ∀ a ∈ G, a ∈ Λ ∧ rho a z < R := by
       intro a ha
       obtain ⟨haF, hat⟩ := Finset.mem_filter.1 ha
-      have h2 : rho a z ^ 2 < 1 := pow_lt_one₀ (rho_nonneg _ _) (hF' a haF).1 two_ne_zero
+      have h2 : rho a z ^ 2 < 1 := (hF' a haF).trans cut_lt_one
       exact ⟨((hF a).1 haF).1, Real.lt_sqrt_of_sq_lt ((log_lt_iff_sq_lt h2).1 hat)⟩
     have hsum := hU z hz R ⟨hR0, hR1⟩ G hGm
     have h2 : ∑ a ∈ G, (1 - rho a z ^ 2) ≤ 2 * ∑ a ∈ G, (1 - rho a z) := by
@@ -920,6 +962,7 @@ private theorem laplacian_sub_logWeight {v : ℂ → ℝ} (hv : ContDiffOn ℝ 2
   rw [h1, h2, hpΔ, ← hm, smul_eq_mul]
   field_simp
 
+/-- `v - α log (1 / (1 - |z|²))` is `C²` if `v` is. -/
 private theorem contDiffOn_sub_logWeight {v : ℂ → ℝ} (hv : ContDiffOn ℝ 2 v 𝔻) :
     ContDiffOn ℝ 2 (fun w ↦ v w - α * -Real.log (1 - ‖w‖ ^ 2)) 𝔻 :=
   hv.sub fun _ hz ↦ (contDiffAt_const.mul (contDiffAt_logWeight hz).1).contDiffWithinAt
@@ -941,15 +984,6 @@ private theorem apply_theoremA (hA : TheoremA) {Ψ m : ℂ → ℝ} (hΨ : ContD
     ⟨(H z hz).1, (H z hz).2.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) ?_)⟩⟩
   exact mul_nonneg (rhoSet_nonneg _ _) (Real.exp_pos _).le
 
-/-- The points with `ρ(a, z)² < 1 - e^{-Y}`, as a finite set. -/
-private theorem exists_finset_near (Y : ℝ) (hΛ : IsSeparatedSeq Λ) {z : ℂ} (hz : z ∈ 𝔻) :
-    ∃ F : Finset ℂ, ∀ a, a ∈ F ↔ a ∈ Λ ∧ rho a z ^ 2 < 1 - Real.exp (-Y) := by
-  have hfin : {a | a ∈ Λ ∧ rho a z ^ 2 < 1 - Real.exp (-Y)}.Finite :=
-    (hΛ.finite_setOf_rho_lt (r := √(1 - Real.exp (-Y))) hz
-      (by rw [Real.sqrt_lt' one_pos, one_pow]; exact cut_lt_one)).subset fun a ha ↦
-      ⟨ha.1, Real.lt_sqrt_of_sq_lt ha.2⟩
-  exact ⟨hfin.toFinset, fun a ↦ hfin.mem_toFinset⟩
-
 /-- **Lemma 4.1** (p. 913), from Theorem A. The quotient estimate
 `|f| / |g| ≃ (ρ(z, Λ) / ρ(z, Σ)) (1 - |z|²)^{-α}` is written without denominators. The paper
 assumes `α > 0`, which is not needed, and `Λ` uniformly dense, which follows from `D⁻(Λ) > α`. -/
@@ -964,37 +998,13 @@ theorem lemma4_1 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
   obtain ⟨C₀, hC₀, hL⟩ := exists_lowerSum hα'D
   obtain ⟨B, hB, hlow⟩ := exists_le_mSum hΛ hα' hL hC₀
   have hd : 0 < α' - α := sub_pos.2 hlt
-  set Y := 2 * B / (α' - α) + 1 with hYdef
-  have hY : 0 < Y := add_pos_of_nonneg_of_pos (div_nonneg (by positivity) hd.le) one_pos
-  have hBY : B / Y ≤ (α' - α) / 2 := by
-    have e : (α' - α) / 2 * Y = B + (α' - α) / 2 := by
-      have := hd.ne'
-      rw [hYdef]
-      field_simp
-    rw [div_le_iff₀ hY, e]
-    linarith
+  obtain ⟨Y, hY, hBY⟩ := exists_div_le_half hB hd
   obtain ⟨v, hv, ⟨Cf, hvf⟩, hvΔ⟩ := exists_smoothing hΛ hf hY
   obtain ⟨N, -, hcard⟩ := exists_card_near (Y := Y) hΛ
   choose! F hF using fun z (hz : z ∈ 𝔻) ↦ exists_finset_near Y hΛ hz
-  have hmle : ∀ z ∈ 𝔻, mSum Y (F z) z ≤ N / Y := by
-    intro z hz
-    rw [mSum, ← Finset.sum_div]
-    refine div_le_div_of_nonneg_right (le_trans ?_
-      (hcard z hz (F z) fun a ha ↦ (hF z hz a).1 ha)) hY.le
-    rw [Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
-    refine Finset.sum_le_sum fun a ha ↦ ?_
-    have ha' := (hF z hz a).1 ha
-    have h1 := rho_lt_one (hΛ.subset ha'.1) hz
-    have h2 : rho a z ^ 2 < 1 := pow_lt_one₀ (rho_nonneg _ _) h1 two_ne_zero
-    have hy : 0 ≤ Real.log (1 / (1 - rho a z ^ 2)) := by
-      refine Real.log_nonneg ?_
-      rw [le_div_iff₀ (sub_pos.2 h2), one_mul]
-      exact sub_le_self _ (sq_nonneg _)
-    have h3 : 0 ≤ 1 - Real.log (1 / (1 - rho a z ^ 2)) / Y := by
-      rw [sub_nonneg, div_le_one hY]
-      exact log_le_of_le_cut ha'.2.le
-    exact (mul_le_mul (sub_le_self _ (sq_nonneg _)) (sub_le_self _ (div_nonneg hy hY.le))
-      h3 zero_le_one).trans_eq (one_mul _)
+  have hmle : ∀ z ∈ 𝔻, mSum Y (F z) z ≤ N / Y := fun z hz ↦
+    (mSum_le_card_div hY fun a ha ↦ ((hF z hz a).1 ha).2).trans
+      (div_le_div_of_nonneg_right (hcard z hz (F z) fun a ha ↦ (hF z hz a).1 ha) hY.le)
   obtain ⟨g, S, hg, hS, c, C, hc, hC, H⟩ := apply_theoremA hA
     (m := fun z ↦ mSum Y (F z) z - α) (c₁ := (α' - α) / 2) (c₂ := N / Y - α)
     (contDiffOn_sub_logWeight (α := α) hv) (half_pos hd) fun z hz ↦
@@ -1047,27 +1057,13 @@ theorem lemma4_2 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
   obtain ⟨α', hα', hDα', hα'α⟩ := ENNReal.lt_iff_exists_real_btwn.1 h
   have hlt : α' < α := (ENNReal.ofReal_lt_ofReal_iff'.1 hα'α).1
   obtain ⟨C₀, hC₀, hU⟩ := exists_upperSum hDα'
-  obtain ⟨B, hB, hup⟩ := exists_mSum_le hΛ.subset hα' hU hC₀
+  obtain ⟨B, hB, hup⟩ := exists_mSum_le hα' hU hC₀
   have hd : 0 < α - α' := sub_pos.2 hlt
-  set Y := 2 * B / (α - α') + 1 with hYdef
-  have hY : 0 < Y := add_pos_of_nonneg_of_pos (div_nonneg (by positivity) hd.le) one_pos
-  have hBY : B / Y ≤ (α - α') / 2 := by
-    have e : (α - α') / 2 * Y = B + (α - α') / 2 := by
-      have := hd.ne'
-      rw [hYdef]
-      field_simp
-    rw [div_le_iff₀ hY, e]
-    linarith
+  obtain ⟨Y, hY, hBY⟩ := exists_div_le_half hB hd
   obtain ⟨v, hv, ⟨Cf, hvf⟩, hvΔ⟩ := exists_smoothing hΛ hf hY
   choose! F hF using fun z (hz : z ∈ 𝔻) ↦ exists_finset_near Y hΛ hz
-  have hm0 : ∀ z ∈ 𝔻, 0 ≤ mSum Y (F z) z := by
-    intro z hz
-    refine Finset.sum_nonneg fun a ha ↦ ?_
-    have ha' := (hF z hz a).1 ha
-    have h1 := rho_lt_one (hΛ.subset ha'.1) hz
-    refine div_nonneg (mul_nonneg (sub_nonneg.2 (pow_le_one₀ (rho_nonneg _ _) h1.le)) ?_) hY.le
-    rw [sub_nonneg, div_le_one hY]
-    exact log_le_of_le_cut ha'.2.le
+  have hm0 : ∀ z ∈ 𝔻, 0 ≤ mSum Y (F z) z := fun z hz ↦
+    mSum_nonneg hY fun a ha ↦ ((hF z hz a).1 ha).2
   have hΨ : ContDiffOn ℝ 2 (fun w ↦ -(v w - α * -Real.log (1 - ‖w‖ ^ 2))) 𝔻 :=
     (contDiffOn_sub_logWeight hv).neg
   obtain ⟨g, S, hg, hS, c, C, hc, -, H⟩ := apply_theoremA hA

@@ -56,3 +56,10 @@ theorem harmonicMeasure_eq_zero_or_pos (hΩ : IsOpen Ω) (hc : IsPreconnected Ω
       ∀ z ∈ Ω, 0 < (harmonicMeasure Ω z).real A
 ```
 `eq_zero_on_or_pos_on_of_harmonicOnNhd_of_nonneg`.
+
+## Implementation notes
+All statements are proved, as planned.
+* Uniqueness of `μ` is proved directly in `ℂ` (the last alternative above): a bounded continuous `f` agrees `μ`-a.e. with the solution with data `f`.
+* Existence uses `RealRMK.rieszMeasure` on the compact space `∂Ω` and the image of the measure in `ℂ`.
+* For closed `A` the functions are `max 0 (1 - k · dist(·, A))`. The monotone limits of harmonic functions, here and in the π-λ argument, are one private lemma,
+  `harmonicOnNhd_of_monotone_of_tendsto`, from Harnack's convergence theorem on balls.

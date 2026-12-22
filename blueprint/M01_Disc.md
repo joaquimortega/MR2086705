@@ -1,5 +1,5 @@
 # M01 Disc — pseudohyperbolic distance, Möbius maps, Green function
-Depends: M00; Tau Ceti `Conformal/PseudoHyperbolic`, `Conformal/Moebius`, `Conformal/Hyperbolic/Triangle`, `Harmonic/LogNorm`.
+Depends: M00; Tau Ceti `Conformal/Poincare/Ball` (and through it `PseudoHyperbolic`, `SchwarzPick/Isometry`, `Hyperbolic/Triangle`), `Harmonic/Basic`.
 
 ## The distance
 ```lean
@@ -130,3 +130,13 @@ theorem IsSeparatedSeq.finite_setOf_rho_lt {Λ : Set ℂ} (hΛ : IsSeparatedSeq 
 * In `closedBall 0 s`, `|a-b| ≥ ρ(a,b)|1-ā b| ≥ δ(1-s²)`: a uniformly discrete subset of a compact set is finite (e.g. an infinite subset has an accumulation point,
   or `Metric.finite_of_...`/`TotallyBounded`).
 * countable: union over `s = 1-1/(n+1)`. `finite_setOf_rho_lt`: by `one_sub_norm_ge` the points satisfy `1-|a| ≥ (1-|z|)(1-r)/2`.
+
+## Implementation notes
+All statements are proved. Differences from the text above:
+* `ρ(z, w)` is Tau Ceti's `pseudoHyperbolicExpr w z` (`rho_eq_expr`). `rho_mob_mob`, `rho_triangle`, `rho_le_add`, `mob_mob` and `pdisk_eq_closedBall` are read off from the
+  corresponding statements of Tau Ceti; the computations written above are not repeated in Lean.
+* `finite_inter_closedBall` uses total boundedness (`TotallyBounded`), not an accumulation point.
+* Harmonicity of `green a` uses the first of the two alternatives, `AnalyticAt.harmonicAt_log_norm`, for both logarithms.
+* Added, because several modules need them: `one_sub_conj_mul_ne_zero` and `one_sub_norm_le_norm_one_sub_mul_conj` (the denominators), `rho_sq_lt_one`, `norm_mob'`, `mob_injOn`, `rho_mob_left`,
+  `rho_mob_self`, the two forms `one_sub_norm_mul_le` and `one_sub_norm_mul_half_le` of `one_sub_norm_ge` for a bound `ρ(z, w) ≤ t`, and `harmonicOnNhd_sum_green`, `continuousOn_sum_green`
+  for finite sums of Green functions on a set without poles.

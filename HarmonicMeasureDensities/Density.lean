@@ -7,6 +7,7 @@ module
 
 public import HarmonicMeasureDensities.Sums
 public import TauCeti.Analysis.PDE.Harnack.Planar
+public import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 
 /-!
@@ -15,6 +16,19 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 The densities are used through two inequalities that are invariant under Möbius maps
 (`HMD.UpperSum`, `HMD.LowerSum`). They give two-sided estimates of `∑ log (1 / ρ(a, z))` over the
 points of an annulus, with constants that depend only on the parameters.
+
+## Implementation notes
+
+* `UpperSum` and `LowerSum` are stated with finite sets of points of `Λ`. The lower bounds of the
+  densities follow from them with `ENNReal.ofReal`, without summability of the series.
+* `exists_sum_annulus_of_cover` compares areas: the Euclidean disks that describe the
+  pseudohyperbolic disks of a covering have to cover the annulus `1 - 2h ≤ |w| ≤ 1 - h`.
+* The estimates over an annulus are proved first on a circle and moved to the disk inside it by the
+  maximum principle (`le_of_harmonic_of_le_sphere`).
+* `exists_le_center` finds centres in `Λ`. Its proof has three steps: a point near a zero where the
+  sum over the other zeros is large (`exists_near_point`, by the maximum principle), Harnack's
+  inequality to pass to the zero (`exists_center_sum`), and the removal of the points with
+  `ρ ≤ 1/2` or `ρ ≥ r` (`exists_sum_cut`).
 -/
 
 @[expose] public noncomputable section
@@ -36,19 +50,9 @@ def LowerSum (Λ : Set ℂ) (α C : ℝ) : Prop :=
   ∀ z ∈ 𝔻, ∀ R ∈ Ico (0 : ℝ) 1, ∃ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ rho a z < R) ∧
     α * Real.log (1 / (1 - R)) - C ≤ ∑ a ∈ F, (1 - rho a z)
 
-private theorem mob_injOn {b : ℂ} (hb : b ∈ 𝔻) : InjOn (mob b) 𝔻 := fun x hx y hy h ↦ by
-  rw [← mob_mob hb (ball_subset_closedBall hx), h, mob_mob hb (ball_subset_closedBall hy)]
-
 /-! ## Invariance under Möbius maps -/
 
-theorem SepBy.image_mob (h : SepBy δ Λ) {b : ℂ} (hb : b ∈ 𝔻) : SepBy δ (mob b '' Λ) := by
-  constructor
-  · rintro _ ⟨a, ha, rfl⟩
-    exact mob_mem hb (h.subset ha)
-  · rintro _ ⟨a, ha, rfl⟩ _ ⟨c, hc, rfl⟩ hne
-    rw [rho_mob_mob hb (h.subset ha) (h.subset hc)]
-    exact h.separated a ha c hc fun hac ↦ hne (by rw [hac])
-
+/-- `UpperSum` is invariant under Möbius maps. -/
 theorem UpperSum.image_mob (h : UpperSum Λ β C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb : b ∈ 𝔻) :
     UpperSum (mob b '' Λ) β C₀ := by
   intro z hz R hR F hF
@@ -64,13 +68,13 @@ theorem UpperSum.image_mob (h : UpperSum Λ β C₀) (hΛ : Λ ⊆ 𝔻) {b : �
   rw [Finset.sum_image ((mob_injOn hb).mono fun a ha ↦ (hF𝔻 a ha).1)] at key
   exact (Finset.sum_congr rfl fun a ha ↦ by rw [hρ a ha]).trans_le key
 
+/-- `LowerSum` is invariant under Möbius maps. -/
 theorem LowerSum.image_mob (h : LowerSum Λ α C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb : b ∈ 𝔻) :
     LowerSum (mob b '' Λ) α C₀ := by
   intro z hz R hR
   obtain ⟨F, hF, hsum⟩ := h (mob b z) (mob_mem hb hz) R hR
-  have hρ : ∀ a ∈ F, rho (mob b a) z = rho a (mob b z) := fun a ha ↦ by
-    conv_lhs => rw [← mob_mob hb (ball_subset_closedBall hz)]
-    exact rho_mob_mob hb (hΛ (hF a ha).1) (mob_mem hb hz)
+  have hρ : ∀ a ∈ F, rho (mob b a) z = rho a (mob b z) := fun a ha ↦
+    rho_mob_left hb (hΛ (hF a ha).1) hz
   refine ⟨F.image (mob b), fun c hc ↦ ?_, ?_⟩
   · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hc
     exact ⟨mem_image_of_mem _ (hF a ha).1, (hρ a ha).trans_lt (hF a ha).2⟩
@@ -79,19 +83,14 @@ theorem LowerSum.image_mob (h : LowerSum Λ α C₀) (hΛ : Λ ⊆ 𝔻) {b : �
 
 /-! ## From the densities to the sums -/
 
-private theorem log_inv_pos {r : ℝ} (hr : 0 < r) (hr1 : r < 1) :
-    0 < Real.log (1 / (1 - r)) :=
-  Real.log_pos ((one_lt_div (by linarith)).2 (by linarith))
-
-private theorem log_inv_nonneg {r : ℝ} (hr : r ∈ Ico (0 : ℝ) 1) : 0 ≤ Real.log (1 / (1 - r)) :=
-  Real.log_nonneg ((one_le_div (by linarith [hr.2])).2 (by linarith [hr.1]))
-
-private theorem log_inv_mono {r R : ℝ} (h : r ≤ R) (hR : R < 1) :
+/-- `log (1 / (1 - r))` is nondecreasing in `r < 1`. -/
+private theorem log_one_div_one_sub_mono {r R : ℝ} (h : r ≤ R) (hR : R < 1) :
     Real.log (1 / (1 - r)) ≤ Real.log (1 / (1 - R)) := by
   have : 0 < 1 - R := by linarith
   have : 0 < 1 - r := by linarith
   exact Real.log_le_log (by positivity) (by gcongr)
 
+/-- A finite sum over points of `S` is at most the sum over `S` in `[0, ∞]`. -/
 private theorem ofReal_sum_le_tsum {S : Set ℂ} (f : ℂ → ℝ) (F : Finset ℂ) (hF : ∀ a ∈ F, a ∈ S) :
     ENNReal.ofReal (∑ a ∈ F, f a) ≤ ∑' a : S, ENNReal.ofReal (f a) := by
   classical
@@ -102,11 +101,12 @@ private theorem ofReal_sum_le_tsum {S : Set ℂ} (f : ℂ → ℝ) (F : Finset �
   rw [← Finset.sum_subtype_of_mem (fun a ↦ ENNReal.ofReal (f a)) hF]
   exact sum_le_tsum (f := fun a : S ↦ ENNReal.ofReal (f a)) _
 
+/-- An upper bound of the quotient in `D⁺` bounds the finite sums. -/
 private theorem sum_le_of_quotient_lt {z : ℂ} {r : ℝ} (hr : 0 < r) (hr1 : r < 1)
     (hq : densityQuotient Λ z r < ENNReal.ofReal β) (F : Finset ℂ)
     (hF : ∀ a ∈ F, a ∈ Λ ∧ rho a z < r) :
     ∑ a ∈ F, (1 - rho a z) ≤ β * Real.log (1 / (1 - r)) := by
-  have hℓ := log_inv_pos hr hr1
+  have hℓ := log_one_div_one_sub_pos ⟨hr, hr1⟩
   have hβ : 0 < β := ENNReal.ofReal_pos.1 (pos_of_gt hq)
   rw [densityQuotient, ENNReal.div_lt_iff (Or.inl (ENNReal.ofReal_pos.2 hℓ).ne')
     (Or.inl ENNReal.ofReal_ne_top), ← ENNReal.ofReal_mul hβ.le] at hq
@@ -114,12 +114,12 @@ private theorem sum_le_of_quotient_lt {z : ℂ} {r : ℝ} (hr : 0 < r) (hr1 : r 
     hF).trans hq.le
   exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 this
 
+/-- A lower bound of the quotient in `D⁻` gives a finite set with a large sum. -/
 private theorem exists_sum_of_lt_quotient {z : ℂ} {r : ℝ} (hr : 0 < r) (hr1 : r < 1) (hα : 0 ≤ α)
     (hq : ENNReal.ofReal α < densityQuotient Λ z r) :
     ∃ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ rho a z < r) ∧
       α * Real.log (1 / (1 - r)) < ∑ a ∈ F, (1 - rho a z) := by
-  classical
-  have hℓ := log_inv_pos hr hr1
+  have hℓ := log_one_div_one_sub_pos ⟨hr, hr1⟩
   rw [densityQuotient, ENNReal.lt_div_iff_mul_lt (Or.inl (ENNReal.ofReal_pos.2 hℓ).ne')
     (Or.inl ENNReal.ofReal_ne_top), ← ENNReal.ofReal_mul hα, tsum_eq_iSup_sum,
     lt_iSup_iff] at hq
@@ -131,6 +131,7 @@ private theorem exists_sum_of_lt_quotient {z : ℂ} {r : ℝ} (hr : 0 < r) (hr1 
     rw [← ENNReal.ofReal_sum_of_nonneg fun x _ ↦ sub_nonneg.2 (x.property.2.trans hr1).le] at hG
     exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity)).1 hG
 
+/-- A property that holds for `r → 1` holds in an interval `(R₀, 1)` with `R₀ ≥ 0`. -/
 private theorem exists_Ioo_of_eventually {p : ℝ → Prop} (h : ∀ᶠ r in 𝓝[<] (1 : ℝ), p r) :
     ∃ R₀ : ℝ, 0 ≤ R₀ ∧ R₀ < 1 ∧ ∀ r, R₀ < r → r < 1 → p r := by
   obtain ⟨l, hl, hsub⟩ := (mem_nhdsLT_iff_exists_Ioo_subset' zero_lt_one).1 h
@@ -147,14 +148,14 @@ theorem exists_upperSum_of_sepBy (hδ : 0 < δ) (hδ1 : δ < 1) :
     refine (hΛ.image_mob hz).mono ?_
     rw [Finset.coe_image]
     exact image_mono fun a ha ↦ (hF a ha).1
-  have hnorm : ∀ a, ‖mob z a‖ = rho a z := fun a ↦ by rw [norm_mob, rho_comm]
   have key := hsum _ hsep R hR fun c hc ↦ by
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hc
-    exact (hnorm a).trans_le (hF a ha).2.le
+    exact (norm_mob' z a).trans_le (hF a ha).2.le
   rw [Finset.sum_image ((mob_injOn hz).mono hF𝔻)] at key
-  simp only [hnorm] at key
+  simp only [norm_mob'] at key
   linarith
 
+/-- If `D⁺(Λ) < β`, the sums over `ρ(a, z) < R` are at most `β log (1 / (1 - R)) + C`. -/
 theorem exists_upperSum (h : upperDensity Λ < ENNReal.ofReal β) :
     ∃ C : ℝ, 0 ≤ C ∧ UpperSum Λ β C := by
   have hβ : 0 < β := ENNReal.ofReal_pos.1 (pos_of_gt h)
@@ -168,24 +169,27 @@ theorem exists_upperSum (h : upperDensity Λ < ENNReal.ofReal β) :
       ∑ a ∈ F, (1 - rho a z) ≤ β * Real.log (1 / (1 - r)) := fun z hz r hr hr1 ↦
     sum_le_of_quotient_lt (hR₀.trans_lt hr) hr1
       ((le_iSup₂ (f := fun z (_ : z ∈ 𝔻) ↦ densityQuotient Λ z r) z hz).trans_lt (hq r hr hr1))
-  have hC : 0 ≤ β * Real.log (1 / (1 - R₁)) := mul_nonneg hβ.le (log_inv_pos h10 h11).le
+  have hC : 0 ≤ β * Real.log (1 / (1 - R₁)) :=
+    mul_nonneg hβ.le (log_one_div_one_sub_pos ⟨h10, h11⟩).le
   refine ⟨_, hC, fun z hz R hR F hF ↦ ?_⟩
   rcases lt_or_ge R₀ R with hlt | hle
   · exact (key z hz R hlt hR.2 F hF).trans (le_add_of_nonneg_right hC)
   · have := key z hz R₁ h01 h11 F fun a ha ↦ ⟨(hF a ha).1, (hF a ha).2.trans (hle.trans_lt h01)⟩
-    exact this.trans (le_add_of_nonneg_left (mul_nonneg hβ.le (log_inv_nonneg hR)))
+    exact this.trans (le_add_of_nonneg_left (mul_nonneg hβ.le (log_one_div_one_sub_nonneg hR)))
 
+/-- If `D⁻(Λ) > α`, the sums over `ρ(a, z) < R` are at least `α log (1 / (1 - R)) - C`. -/
 theorem exists_lowerSum (h : ENNReal.ofReal α < lowerDensity Λ) :
     ∃ C : ℝ, 0 ≤ C ∧ LowerSum Λ α C := by
   rcases le_or_gt α 0 with hα | hα
   · refine ⟨0, le_rfl, fun z _ R hR ↦ ⟨∅, by simp, ?_⟩⟩
-    simpa using mul_nonpos_of_nonpos_of_nonneg hα (log_inv_nonneg hR)
+    simpa using mul_nonpos_of_nonpos_of_nonneg hα (log_one_div_one_sub_nonneg hR)
   obtain ⟨R₀, hR₀, hR₀1, hq⟩ := exists_Ioo_of_eventually (eventually_lt_of_lt_liminf h)
   set R₁ := (1 + R₀) / 2 with hR₁
   have h01 : R₀ < R₁ := by linarith
   have h11 : R₁ < 1 := by linarith
   have h10 : 0 < R₁ := by linarith
-  have hC : 0 ≤ α * Real.log (1 / (1 - R₁)) := mul_nonneg hα.le (log_inv_pos h10 h11).le
+  have hC : 0 ≤ α * Real.log (1 / (1 - R₁)) :=
+    mul_nonneg hα.le (log_one_div_one_sub_pos ⟨h10, h11⟩).le
   refine ⟨_, hC, fun z hz R hR ↦ ?_⟩
   rcases lt_or_ge R₀ R with hlt | hle
   · obtain ⟨F, hF, hsum⟩ := exists_sum_of_lt_quotient (hR₀.trans_lt hlt) hR.2 hα.le
@@ -193,7 +197,7 @@ theorem exists_lowerSum (h : ENNReal.ofReal α < lowerDensity Λ) :
         (iInf₂_le (f := fun z (_ : z ∈ 𝔻) ↦ densityQuotient Λ z R) z hz))
     exact ⟨F, hF, (sub_le_self _ hC).trans hsum.le⟩
   · refine ⟨∅, by simp, ?_⟩
-    have := mul_le_mul_of_nonneg_left (log_inv_mono (hle.trans h01.le) h11) hα.le
+    have := mul_le_mul_of_nonneg_left (log_one_div_one_sub_mono (hle.trans h01.le) h11) hα.le
     simpa using this
 
 /-- `D⁻(Λ) ≤ D⁺(Λ)` (p. 910). -/
@@ -214,9 +218,8 @@ theorem upperDensity_lt_top (hΛ : IsSeparatedSeq Λ) : upperDensity Λ < ∞ :=
   have h2 : 1 - Real.exp (-1) < 1 := by linarith [Real.exp_pos (-1)]
   filter_upwards [Ioo_mem_nhdsLT h2] with r hr
   have hr0 : 0 < r := h1.trans hr.1
-  have hℓ : 1 ≤ Real.log (1 / (1 - r)) := by
-    rw [one_div, Real.log_inv, le_neg, Real.log_le_iff_le_exp (by linarith [hr.2])]
-    linarith [hr.1]
+  have hℓ : 1 ≤ Real.log (1 / (1 - r)) :=
+    (le_log_one_div_iff (by linarith [hr.2])).2 (by linarith [hr.1])
   refine iSup₂_le fun z hz ↦ ENNReal.div_le_of_le_mul ?_
   rw [← ENNReal.ofReal_mul (by positivity), tsum_eq_iSup_sum]
   refine iSup_le fun G ↦ ?_
@@ -229,26 +232,21 @@ theorem upperDensity_lt_top (hΛ : IsSeparatedSeq Λ) : upperDensity Λ < ∞ :=
   refine this.trans ?_
   nlinarith
 
+/-- If finitely many disks of radius `ρ` cover the annulus `1 - 2h ≤ |w| ≤ 1 - h`, there are at
+least `h / ρ²` of them. -/
 private theorem card_of_annulus_cover {h ρ : ℝ} (hh : 0 < h) (hh3 : h ≤ 1 / 3) (hρ : 0 < ρ)
     (F : Finset ℂ) (c : ℂ → ℂ)
     (hcover : closedBall (0 : ℂ) (1 - h) \ ball 0 (1 - 2 * h) ⊆ ⋃ a ∈ F, closedBall (c a) ρ) :
     h / ρ ^ 2 ≤ F.card := by
-  have hvol : ∀ (x : ℂ) (t : ℝ), 0 ≤ t → volume.real (closedBall x t) = Real.pi * t ^ 2 := by
-    intro x t ht
-    rw [measureReal_def, Complex.volume_closedBall, ENNReal.toReal_mul, ENNReal.toReal_pow,
-      ENNReal.toReal_ofReal ht, ENNReal.coe_toReal, NNReal.coe_real_pi, mul_comm]
   have hsub : ball (0 : ℂ) (1 - 2 * h) ⊆ closedBall 0 (1 - h) :=
     (ball_subset_ball (by linarith)).trans ball_subset_closedBall
-  have hball : volume.real (ball (0 : ℂ) (1 - 2 * h)) = Real.pi * (1 - 2 * h) ^ 2 := by
-    rw [measureReal_def, Complex.volume_ball, ENNReal.toReal_mul, ENNReal.toReal_pow,
-      ENNReal.toReal_ofReal (by linarith), ENNReal.coe_toReal, NNReal.coe_real_pi, mul_comm]
   have h1 : volume.real (closedBall (0 : ℂ) (1 - h) \ ball 0 (1 - 2 * h)) ≤
       F.card * (Real.pi * ρ ^ 2) := by
     refine (measureReal_mono hcover ?_).trans ((measureReal_biUnion_finset_le _ _).trans_eq ?_)
     · exact (measure_biUnion_lt_top F.finite_toSet fun a _ ↦ measure_closedBall_lt_top).ne
-    · simp [hvol _ ρ hρ.le]
+    · simp [Complex.volume_real_closedBall _ hρ.le]
   rw [measureReal_sdiff hsub measurableSet_ball measure_closedBall_lt_top.ne,
-    hvol 0 _ (by linarith), hball] at h1
+    Complex.volume_real_closedBall 0 (by linarith), Complex.volume_real_ball 0 (by linarith)] at h1
   rw [div_le_iff₀ (by positivity)]
   have h2 : Real.pi * h ≤ Real.pi * (F.card * ρ ^ 2) := by
     have : h ≤ (1 - h) ^ 2 - (1 - 2 * h) ^ 2 := by nlinarith
@@ -286,14 +284,8 @@ private theorem exists_sum_annulus_of_cover {r₀ : ℝ} (hr₀ : 0 ≤ r₀) (h
     obtain ⟨a, ha, hwa⟩ := hcov w hw
     have ha𝔻 := hΛ.subset ha
     have ha1 : ‖a‖ < 1 := mem_ball_zero_iff.1 ha𝔻
-    have hge : ∀ x ∈ 𝔻, ∀ y ∈ 𝔻, rho x y ≤ r₀ → (1 - ‖x‖) * κ ≤ 1 - ‖y‖ := by
-      intro x hx y hy hxy
-      refine le_trans (mul_le_mul_of_nonneg_left ?_ ?_) (one_sub_norm_ge hx hy)
-      · exact div_le_div₀ (by linarith) (by linarith) (by linarith [rho_nonneg x y])
-          (by linarith)
-      · linarith [mem_ball_zero_iff.1 hx]
-    have h1 := hge a ha𝔻 w hw hwa.2
-    have h2 := hge w hw a ha𝔻 (by rw [rho_comm]; exact hwa.2)
+    have h1 : (1 - ‖a‖) * κ ≤ 1 - ‖w‖ := one_sub_norm_mul_le ha𝔻 hw hwa.2
+    have h2 : (1 - ‖w‖) * κ ≤ 1 - ‖a‖ := one_sub_norm_mul_le hw ha𝔻 (rho_comm a w ▸ hwa.2)
     have haF : a ∈ F := by
       refine hfin.mem_toFinset.2 ⟨ha, ?_, ?_⟩
       · nlinarith
@@ -326,7 +318,6 @@ private theorem exists_sum_of_cover {r₀ : ℝ} (hr₀ : 0 ≤ r₀) (hr₀1 : 
     ∃ α C : ℝ, 0 < α ∧ ∀ Λ : Set ℂ, IsSeparatedSeq Λ → (∀ w ∈ 𝔻, ∃ a ∈ Λ, w ∈ pdisk a r₀) →
       ∀ R ∈ Ico (0 : ℝ) 1, ∃ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ ‖a‖ < R) ∧
         α * Real.log (1 / (1 - R)) - C ≤ ∑ a ∈ F, (1 - ‖a‖) := by
-  classical
   obtain ⟨c₀, hc₀, hann⟩ := exists_sum_annulus_of_cover hr₀ hr₀1
   set κ := (1 - r₀) / (1 + r₀)
   have hκ0 : 0 < κ := div_pos (by linarith) (by linarith)
@@ -397,7 +388,6 @@ private theorem exists_sum_of_cover {r₀ : ℝ} (hr₀ : 0 ≤ r₀) (hr₀1 : 
 /-- The disks `D(a, r₀)` of a uniformly dense sequence, moved by a Möbius map, still cover `𝔻`. -/
 private theorem exists_lowerSum_of_isUniformlyDense (h : IsUniformlyDense Λ) :
     ∃ α C : ℝ, 0 < α ∧ LowerSum Λ α C := by
-  classical
   obtain ⟨r₁, hr₁, hcov⟩ := h.covering
   obtain ⟨δ, hδ, -, hsep⟩ := h.toIsSeparatedSeq.exists_sepBy
   set r₀ := max r₁ 0
@@ -410,16 +400,10 @@ private theorem exists_lowerSum_of_isUniformlyDense (h : IsUniformlyDense Λ) :
     have hw' : mob z w ∈ ⋃ a ∈ Λ, pdisk a r₁ := hcov ▸ mob_mem hz hw
     obtain ⟨a, ha, haw⟩ := mem_iUnion₂.1 hw'
     refine ⟨mob z a, mem_image_of_mem _ ha, hw, ?_⟩
-    have e : rho (mob z a) w = rho a (mob z w) := by
-      conv_lhs => rw [← mob_mob hz (ball_subset_closedBall hw)]
-      exact rho_mob_mob hz (hsep.subset ha) (mob_mem hz hw)
-    exact e.trans_le (haw.2.trans (le_max_left _ _))
+    exact (rho_mob_left hz (hsep.subset ha) hw).trans_le (haw.2.trans (le_max_left _ _))
   obtain ⟨F, hF, hFsum⟩ := hsum _ hsep' hcov' R hR
   have hF𝔻 : ∀ a ∈ F, a ∈ 𝔻 := fun a ha ↦ hsep'.subset (hF a ha).1
-  have hback : ∀ a ∈ F, rho (mob z a) z = ‖a‖ := fun a ha ↦ by
-    have := rho_mob_mob hz (mob_mem hz (hF𝔻 a ha)) hz
-    rw [mob_mob hz (ball_subset_closedBall (hF𝔻 a ha)), mob_self, rho_zero_right] at this
-    exact this.symm
+  have hback : ∀ a ∈ F, rho (mob z a) z = ‖a‖ := fun a ha ↦ rho_mob_self hz (hF𝔻 a ha)
   refine ⟨F.image (mob z), fun c hc ↦ ?_, ?_⟩
   · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hc
     obtain ⟨b, hb, hba⟩ := (hF a ha).1
@@ -431,7 +415,6 @@ private theorem exists_lowerSum_of_isUniformlyDense (h : IsUniformlyDense Λ) :
 /-- `D⁻(Λ) > 0` if and only if the separated sequence `Λ` is uniformly dense (p. 910). -/
 theorem lowerDensity_pos_iff (hΛ : IsSeparatedSeq Λ) :
     0 < lowerDensity Λ ↔ IsUniformlyDense Λ := by
-  classical
   constructor
   · intro hpos
     by_contra hnd
@@ -456,10 +439,9 @@ theorem lowerDensity_pos_iff (hΛ : IsSeparatedSeq Λ) :
       linarith
     filter_upwards [Ioo_mem_nhdsLT h1] with r hr
     have hr0 : 0 < r := h0.trans hr.1
-    have hℓ := log_inv_pos hr0 hr.2
-    have hMℓ : M ≤ Real.log (1 / (1 - r)) := by
-      rw [one_div, Real.log_inv, le_neg, Real.log_le_iff_le_exp (by linarith [hr.2])]
-      linarith [hr.1]
+    have hℓ := log_one_div_one_sub_pos ⟨hr0, hr.2⟩
+    have hMℓ : M ≤ Real.log (1 / (1 - r)) :=
+      (le_log_one_div_iff (by linarith [hr.2])).2 (by linarith [hr.1])
     refine le_iInf₂ fun z hz ↦ ?_
     obtain ⟨F, hF, hsum⟩ := hlow z hz r ⟨hr0.le, hr.2⟩
     rw [densityQuotient, ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.ofReal_pos.2 hℓ).ne')
@@ -479,7 +461,6 @@ theorem exists_sum_green_le {δ₀ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) (hδ₀
     ∃ C : ℝ, 0 ≤ C ∧ ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₀ → ∀ s ∈ Ico (0 : ℝ) 1, ∀ z ∈ 𝔻,
       ∀ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
       ∑ a ∈ F, green a z ≤ β * max 0 (Real.log ((1 - ‖z‖) / (1 - s))) + C := by
-  classical
   obtain ⟨Ct, hCt, htail⟩ := exists_sum_tail_le hδ hδ1
   obtain ⟨Cs, hCs, hsq⟩ := exists_sum_sq_le hδ hδ1
   refine ⟨C₀ + Cs / δ₀ + Ct / δ₀, by positivity, fun Λ hΛ hU s hs z hz F hF ↦ ?_⟩
@@ -537,23 +518,7 @@ theorem exists_sum_green_le {δ₀ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) (hδ₀
   rw [← Finset.sum_filter_add_sum_filter_not F fun a ↦ rho a z < 1 - m, ← hF₁, ← hF₂]
   linarith
 
-private theorem harmonicOnNhd_sum_green {U : Set ℂ} (F : Finset ℂ) (hF : ∀ a ∈ F, a ∈ 𝔻)
-    (hU : U ⊆ 𝔻) (hFU : ∀ a ∈ F, a ∉ U) :
-    HarmonicOnNhd (fun w ↦ ∑ a ∈ F, green a w) U := by
-  intro w hw
-  have h : ∀ a ∈ F, HarmonicAt (green a) w := fun a ha ↦
-    harmonicOnNhd_green (hF a ha) w ⟨hU hw, fun h ↦ hFU a ha (mem_singleton_iff.1 h ▸ hw)⟩
-  clear hF hFU
-  classical
-  induction F using Finset.induction with
-  | empty =>
-    simp only [Finset.sum_empty]
-    exact (harmonicOnNhd_const (s := univ) (0 : ℝ)) w (mem_univ w)
-  | insert a F ha ih =>
-    simp only [Finset.sum_insert ha]
-    exact (h a (Finset.mem_insert_self _ _)).add
-      (ih fun b hb ↦ h b (Finset.mem_insert_of_mem hb))
-
+/-- The maximum principle on a disk for a function harmonic on the closed disk. -/
 private theorem le_of_harmonic_of_le_sphere {W : ℂ → ℝ} {σ M : ℝ}
     (hW : HarmonicOnNhd W (closedBall 0 σ)) (hle : ∀ x ∈ sphere (0 : ℂ) σ, W x ≤ M) :
     ∀ x ∈ closedBall (0 : ℂ) σ, W x ≤ M :=
@@ -603,7 +568,7 @@ theorem exists_sum_green_annulus_le {δ₀ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1)
   have : σ ≤ s' := by linarith
   have hsub : closedBall (0 : ℂ) σ ⊆ 𝔻 := closedBall_subset_ball hσ1
   refine le_of_harmonic_of_le_sphere (W := fun w ↦ ∑ a ∈ F, green a w)
-    (harmonicOnNhd_sum_green F (fun a ha ↦ hΛ.subset (hF a ha).1) hsub fun a ha haσ ↦ ?_)
+    (harmonicOnNhd_sum_green (fun a ha ↦ hΛ.subset (hF a ha).1) hsub fun a ha haσ ↦ ?_)
     (fun w hw ↦ ?_) z (mem_closedBall_zero_iff.2 hzσ.le)
   · rw [mem_closedBall_zero_iff] at haσ
     linarith [(hF a ha).2.1]
@@ -618,7 +583,6 @@ theorem exists_le_sum_green_annulus (hδ : 0 < δ) (hδ1 : δ < 1) (hα : 0 ≤ 
     ∃ C : ℝ, 0 ≤ C ∧ ∀ Λ : Set ℂ, SepBy δ Λ → LowerSum Λ α C₀ → ∀ s' s : ℝ, 0 ≤ s' → s' ≤ s →
       s < 1 → ∀ F : Finset ℂ, (∀ a, a ∈ F ↔ a ∈ Λ ∧ s' < ‖a‖ ∧ ‖a‖ ≤ s) → ∀ z : ℂ, ‖z‖ ≤ s' →
       α * Real.log ((1 - s') / (1 - s)) - C ≤ ∑ a ∈ F, green a z := by
-  classical
   obtain ⟨Ct, hCt, htail⟩ := exists_sum_tail_le hδ hδ1
   have : 0 ≤ Real.log 2 := Real.log_nonneg one_le_two
   refine ⟨α * Real.log 2 + C₀ + Ct, by positivity,
@@ -639,14 +603,13 @@ theorem exists_le_sum_green_annulus (hδ : 0 < δ) (hδ1 : δ < 1) (hα : 0 ≤ 
     have hle : ∀ a ∈ F₀, ‖a‖ ≤ s := by
       intro a ha
       have ha𝔻 := hΛ.subset (hF₀ a ha).1
-      have hρ : rho ζ a < 1 - m := by rw [rho_comm]; exact (hF₀ a ha).2
-      have hρ0 := rho_nonneg ζ a
+      have hρ : rho ζ a < 1 - m := rho_comm a ζ ▸ (hF₀ a ha).2
       have hm' : m = 2 * (1 - s) / (1 - s') :=
-        (min_choice _ _).resolve_left fun h ↦ by rw [← hm] at h; linarith
-      have h1 := one_sub_norm_ge hζ𝔻 ha𝔻
-      have h2 : m / 2 ≤ (1 - rho ζ a) / (1 + rho ζ a) :=
-        div_le_div₀ (by linarith) (by linarith) (by linarith) (by linarith)
-      have h3 := (mul_le_mul_of_nonneg_left h2 hh'.le).trans (hζ ▸ h1)
+        (min_choice _ _).resolve_left fun h ↦ by
+          rw [← hm] at h
+          linarith [rho_nonneg ζ a]
+      have h1 := one_sub_norm_mul_half_le hζ𝔻 ha𝔻 hρ.le (by linarith)
+      rw [hζ, sub_sub_cancel] at h1
       have e : (1 - s') * (m / 2) = 1 - s := by
         rw [hm']
         field_simp
@@ -682,7 +645,7 @@ theorem exists_le_sum_green_annulus (hδ : 0 < δ) (hδ1 : δ < 1) (hα : 0 ≤ 
     have h4 := mul_le_mul_of_nonneg_left hlog hα
     linarith
   have hW : HarmonicOnNhd (fun w ↦ ∑ a ∈ F, green a w) (closedBall 0 s') :=
-    harmonicOnNhd_sum_green F hF𝔻 hsub fun a ha has ↦
+    harmonicOnNhd_sum_green hF𝔻 hsub fun a ha has ↦
       ((hF a).1 ha).2.1.not_ge (mem_closedBall_zero_iff.1 has)
   have key := le_of_harmonic_of_le_sphere hW.neg
     (M := -(α * Real.log ((1 - s') / (1 - s)) - (α * Real.log 2 + C₀ + Ct)))
@@ -730,7 +693,6 @@ private theorem exists_near_point {δ δ₁ : ℝ} {L : Finset ℂ} (hL : SepBy 
     (hδ₁ : 0 < δ₁) (hδ₁δ : δ₁ < δ) (hδ₁1 : δ₁ < 1) (hT : 0 < ∑ a ∈ L, (1 - ‖a‖)) :
     ∃ c ∈ L, ∃ x ∈ 𝔻, rho c x ≤ δ₁ ∧
       ∑ a ∈ L, (1 - ‖a‖) - 1 - Real.log (1 / δ₁) ≤ ∑ a ∈ L.erase c, green a x := by
-  classical
   have h𝔻 : ∀ a ∈ L, a ∈ 𝔻 := fun a ha ↦ hL.subset ha
   have h0 : (0 : ℂ) ∈ 𝔻 := mem_ball_self one_pos
   have hlog : 0 ≤ Real.log (1 / δ₁) :=
@@ -768,9 +730,7 @@ private theorem exists_near_point {δ δ₁ : ℝ} {L : Finset ℂ} (hL : SepBy 
     exact (mem_closure_iff_frequently.1 hxU) h2
   have hpole : ∀ a ∈ L, a ∉ closure U := fun a ha ↦
     hout a ha a (h𝔻 a ha) (by rwa [rho_self])
-  have hVc : ContinuousOn V (closure U) := by
-    refine continuousOn_finsetSum _ fun a ha ↦ (continuousOn_green (h𝔻 a ha)).mono fun x hx ↦ ?_
-    exact ⟨hcl hx, fun h ↦ hpole a ha (mem_singleton_iff.1 h ▸ hx)⟩
+  have hVc : ContinuousOn V (closure U) := continuousOn_sum_green h𝔻 hcl hpole
   have h0U : (0 : ℂ) ∈ U := by
     refine ⟨h0, fun h ↦ ?_⟩
     obtain ⟨c, hc, hc0⟩ := mem_iUnion₂.1 h
@@ -785,11 +745,9 @@ private theorem exists_near_point {δ δ₁ : ℝ} {L : Finset ℂ} (hL : SepBy 
     frontier_subset_closure).exists_isMaxOn hfr (hVc.mono frontier_subset_closure)
   have hV0 : V 0 ≤ V x := by
     have hVh : HarmonicOnNhd V U :=
-      harmonicOnNhd_sum_green L h𝔻 hUsub fun a ha haU ↦ hpole a ha (subset_closure haU)
-    exact TauCeti.SubharmonicOn.le_of_le_frontier_of_subharmonicOn_neg (w := fun _ ↦ V x) hUo hUb
-      (HarmonicOnNhd.subharmonicOn hVh) hVc
-      (HarmonicOnNhd.subharmonicOn (harmonicOnNhd_const (-V x))) continuousOn_const
-      (fun y hy ↦ hmax hy) 0 (subset_closure h0U)
+      harmonicOnNhd_sum_green h𝔻 hUsub fun a ha haU ↦ hpole a ha (subset_closure haU)
+    exact hVh.subharmonicOn.le_of_le_frontier hUo hUb hVc (harmonicOnNhd_const (V x))
+      continuousOn_const (fun y hy ↦ hmax hy) 0 (subset_closure h0U)
   have hTV : ∑ a ∈ L, (1 - ‖a‖) ≤ V 0 := Finset.sum_le_sum fun a ha ↦ by
     refine hg0 a ha fun ha0 ↦ ?_
     have := hnear a ha
@@ -813,7 +771,6 @@ private theorem exists_center_sum {δ θ : ℝ} {L : Finset ℂ} (hL : SepBy δ 
     (hδ : 0 < δ) (hδ1 : δ < 1) (hθ : 0 < θ) (hθ1 : θ < 1) (hT : 0 < ∑ a ∈ L, (1 - ‖a‖)) :
     ∃ c ∈ L, θ * (∑ a ∈ L, (1 - ‖a‖) - 1 - Real.log (1 / (δ * (1 - θ) / 4))) ≤
       ∑ a ∈ L.erase c, green a c := by
-  classical
   set δ₁ := δ * (1 - θ) / 4 with hδ₁
   have hδ₁0 : 0 < δ₁ := div_pos (mul_pos hδ (sub_pos.2 hθ1)) four_pos
   have hδ₁δ : δ₁ < δ / 2 := by
@@ -835,7 +792,7 @@ private theorem exists_center_sum {δ θ : ℝ} {L : Finset ℂ} (hL : SepBy δ 
     exact mob_mem hc𝔻 (h𝔻 a (Finset.mem_of_mem_erase ha))
   have hsub : ball (0 : ℂ) (δ / 2) ⊆ 𝔻 := ball_subset_ball (by linarith)
   have hharm : HarmonicOnNhd (fun w ↦ ∑ b ∈ G, green b w) (ball 0 (δ / 2)) := by
-    refine harmonicOnNhd_sum_green G hG𝔻 hsub fun b hb hbball ↦ ?_
+    refine harmonicOnNhd_sum_green hG𝔻 hsub fun b hb hbball ↦ ?_
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hb
     obtain ⟨hac, ha⟩ := Finset.mem_erase.1 ha
     rw [mem_ball_zero_iff, norm_mob] at hbball
@@ -869,7 +826,6 @@ private theorem exists_sum_cut {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ L : Finset ℂ, SepBy δ (L : Set ℂ) → ∀ r ∈ Ico (0 : ℝ) 1,
       (∀ a ∈ L, ‖a‖ ≤ r) → ∀ c ∈ L, ∑ a ∈ L.erase c, green a c ≤
         ∑ a ∈ L.filter (fun a ↦ 1 / 2 < rho a c ∧ rho a c < r), green a c + C := by
-  classical
   obtain ⟨Ct, hCt, htail⟩ := exists_sum_tail_le hδ hδ1
   obtain ⟨Cs, hCs, hsq⟩ := exists_sum_sq_le hδ hδ1
   refine ⟨Ct / δ + 2 * Cs / δ, by positivity, fun L hL r hr hLr c hc ↦ ?_⟩
@@ -929,7 +885,6 @@ theorem exists_le_center (hΛ : IsSeparatedSeq Λ)
     ∃ C : ℝ, 0 ≤ C ∧ ∃ᶠ r in 𝓝[<] (1 : ℝ), ∃ b ∈ Λ, ∃ F : Finset ℂ,
       (∀ a ∈ F, a ∈ Λ ∧ 1 / 2 < rho a b ∧ rho a b < r) ∧
       β * Real.log (1 / (1 - r)) - C ≤ ∑ a ∈ F, green a b := by
-  classical
   obtain ⟨δ, hδ, hδ1, hsep⟩ := hΛ.exists_sepBy
   set β₀ := max β 0 with hβ₀
   have hβ₀0 : 0 ≤ β₀ := le_max_right _ _
@@ -969,14 +924,13 @@ theorem exists_le_center (hΛ : IsSeparatedSeq Λ)
     refine (hsep.image_mob hz).mono ?_
     rw [hL, Finset.coe_image]
     exact image_mono fun a ha ↦ (hF a ha).1
-  have hnorm : ∀ a, ‖mob z a‖ = rho a z := fun a ↦ by rw [norm_mob, rho_comm]
   have hLr : ∀ b ∈ L, ‖b‖ ≤ r := fun b hb ↦ by
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hb
-    exact (hnorm a).trans_le (hF a ha).2.le
+    exact (norm_mob' z a).trans_le (hF a ha).2.le
   have hT : β' * Real.log (1 / (1 - r)) < ∑ b ∈ L, (1 - ‖b‖) := by
     rw [hL, Finset.sum_image ((mob_injOn hz).mono hF𝔻)]
-    simpa only [hnorm] using hFsum
-  have hℓ := log_inv_pos hr0 hr.2
+    simpa only [norm_mob'] using hFsum
+  have hℓ := log_one_div_one_sub_pos ⟨hr0, hr.2⟩
   obtain ⟨c, hc, hcsum⟩ := exists_center_sum hLsep hδ hδ1 hθ0 hθ1
     ((mul_pos hβ'0 hℓ).trans hT)
   have hcut' := hcut L hLsep r ⟨hr0.le, hr.2⟩ hLr c hc

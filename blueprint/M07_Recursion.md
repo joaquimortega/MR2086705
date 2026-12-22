@@ -46,7 +46,10 @@ Let `n ≥ 4(β+1)`. Put `κ = (βx + C)/A = β/n + C/A` and `A* = A(1-κ)`; for
 * `(1-κ)^{n+1} → (1-β/n)^{n+1}` as `A → ∞`, and `→ e^{-β}` as `n → ∞`: choose `n` with `(1-β/n)^{n+1} > e^{-(β+ε/2)}`, then `r₀`. (`Real.tendsto_one_add_div_pow_exp`.)
 
 ## Implementation notes
-* The common setting is in `HarmonicMeasureDensities/Annuli.lean` (also used by M08). Quantitative estimates are proved for `n` annuli of
+* The common setting is in `HarmonicMeasureDensities/Annuli.lean` (also used by M08): the radii `level x j = s_j`, the domain `holes S r`, the comparison principles `le_on_holes` and
+  `le_on_holes_level`, and (F1)–(F3). For a fixed `Λ` the estimates of M05 for the sums of Green functions are the hypotheses `DiskSumLE Λ β δ₀ K`, `AnnulusSumLE Λ β δ₀ K` and
+  `LEAnnulusSum Λ α K`; the private lemmas of M07 and M08 use only these, not `UpperSum` and `LowerSum`.
+* Quantitative estimates are proved for `n` annuli of
   log-width `x` with `1 - r = e^{-nx}`, `x ≥ 3 log 2`; `n` and `r₀` are then chosen by separate real-variable lemmas (no limits are used).
 * First part: the factor is `max 0 (1 - θ)`, so `θ ≤ 1` is not needed.
 * Third part: `δ₀ = min(δ/2, 1/4)` instead of `min(δ/2, 1/3)`, so that `ρ(a, z) < δ₀` gives the strict inequalities

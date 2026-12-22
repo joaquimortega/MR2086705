@@ -14,6 +14,14 @@ public import HarmonicMeasureDensities.Density
 The finitely many bubbles of radius `1 - r` with centres in `1/2 < |a| < r`, the radii
 `s_j = 1 - e^{-jx}`, the comparison principle on the part of the domain inside `|z| < s`, and the
 finite sums of Green functions of the centres.
+
+## Implementation notes
+
+* The proof cuts the disk `|z| ≤ r` into a fixed number `n` of annuli, so `1 - r = e^{-nx}` with
+  `x = log (1 / (1 - r)) / n`. The hypothesis `3 log 2 ≤ x` makes consecutive circles far apart.
+* `holes S r` is `localChampagne Λ 0 r` written with the finite set `S` of its centres.
+* The estimates of sums of Green functions of `HarmonicMeasureDensities.Density` are used for a
+  fixed `Λ`, through the predicates `DiskSumLE`, `AnnulusSumLE` and `LEAnnulusSum`.
 -/
 
 @[expose] public noncomputable section
@@ -66,6 +74,27 @@ theorem exp_level_anti (hx : 0 ≤ x) {i j : ℕ} (h : i ≤ j) :
 theorem level_mono (hx : 0 ≤ x) {i j : ℕ} (h : i ≤ j) : level x i ≤ level x j :=
   sub_le_sub_left (exp_level_anti hx h) 1
 
+/-- `s_0 = 0`. -/
+@[simp]
+theorem level_zero (x : ℝ) : level x 0 = 0 := by simp [level]
+
+/-- The radii are less than `1`. -/
+theorem level_lt_one (x : ℝ) (j : ℕ) : level x j < 1 := sub_lt_self _ (Real.exp_pos _)
+
+/-- The radii are nonnegative. -/
+theorem level_nonneg (hx : 0 ≤ x) (j : ℕ) : 0 ≤ level x j := sub_nonneg.2 (exp_level_le_one hx j)
+
+/-- If `1 - r = e^{-nx}`, the last radius is `r`. -/
+theorem level_eq {n : ℕ} (hr : 1 - r = Real.exp (-(n * x))) : level x n = r := by
+  rw [level, ← hr, sub_sub_cancel]
+
+/-- `e^{-(j+1)x} ≤ 1/8`. -/
+theorem exp_level_succ_le_eighth (hx : 3 * Real.log 2 ≤ x) (j : ℕ) :
+    Real.exp (-(((j + 1 : ℕ) : ℝ) * x)) ≤ 1 / 8 := by
+  have hx0 : 0 ≤ x := by linarith [Real.log_pos one_lt_two]
+  exact (exp_level_succ_le hx j).trans
+    (div_le_div_of_nonneg_right (exp_level_le_one hx0 j) (by norm_num))
+
 /-- `log (c e^{-ix} / (d e^{-jx})) = log (c / d) + (j - i) x`. -/
 theorem log_exp_ratio {c d : ℝ} (hc : 0 < c) (hd : 0 < d) (x : ℝ) (i j : ℕ) :
     Real.log ((c * Real.exp (-(i * x))) / (d * Real.exp (-(j * x)))) =
@@ -73,6 +102,21 @@ theorem log_exp_ratio {c d : ℝ} (hc : 0 < c) (hd : 0 < d) (x : ℝ) (i j : ℕ
   rw [mul_div_mul_comm, Real.log_mul (div_ne_zero hc.ne' hd.ne')
     (div_ne_zero (Real.exp_ne_zero _) (Real.exp_ne_zero _)), ← Real.exp_sub, Real.log_exp]
   ring
+
+/-- `log ((1 - s_j) / (1 - s_{j+1})) = x`. -/
+theorem log_level_ratio (x : ℝ) (j : ℕ) :
+    Real.log ((1 - level x j) / (1 - level x (j + 1))) = x := by
+  have h := log_exp_ratio one_pos one_pos x j (j + 1)
+  rw [div_one, Real.log_one, one_mul, one_mul] at h
+  rw [level, level, sub_sub_cancel, sub_sub_cancel, h]
+  push_cast
+  ring
+
+/-- `1 - r = e^{-nx}` for `x = log (1 / (1 - r)) / n`. -/
+theorem one_sub_eq_exp {n : ℕ} (hn : 0 < n) (hr : r < 1) :
+    1 - r = Real.exp (-(n * (Real.log (1 / (1 - r)) / n))) := by
+  rw [mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn.ne'), one_div, Real.log_inv, neg_neg,
+    Real.exp_log (sub_pos.2 hr)]
 
 /-- Every radius `r` close to `1` has a large `a_r = log (1 / (1 - r))`. -/
 theorem exists_radius_of_le_log (A₀ : ℝ) :
@@ -232,33 +276,19 @@ theorem eq_of_rho_lt (hΛ : SepBy δ Λ) (hδ₀ : δ₀ ≤ δ / 2) (ha : a ∈
 /-- (F3): if `ρ(a, z) ≤ 1/3` then `1 - |a|` and `1 - |z|` are comparable. -/
 theorem one_sub_norm_of_rho_le (ha : a ∈ 𝔻) (hz : z ∈ 𝔻) (h : rho a z ≤ 1 / 3) :
     (1 - ‖z‖) / 2 ≤ 1 - ‖a‖ ∧ 1 - ‖a‖ ≤ 2 * (1 - ‖z‖) := by
-  have h0 := rho_nonneg a z
-  have hq : 1 / 2 ≤ (1 - rho a z) / (1 + rho a z) := by
-    rw [le_div_iff₀ (by linarith)]
-    linarith
-  have h1 := one_sub_norm_ge hz ha
-  have h2 := one_sub_norm_ge ha hz
-  rw [rho_comm z a] at h1
-  have hz1 : 0 ≤ 1 - ‖z‖ := by linarith [mem_ball_zero_iff.1 hz]
-  have ha1 : 0 ≤ 1 - ‖a‖ := by linarith [mem_ball_zero_iff.1 ha]
-  have h3 := mul_le_mul_of_nonneg_left hq hz1
-  have h4 := mul_le_mul_of_nonneg_left hq ha1
+  have h1 := one_sub_norm_mul_le hz ha (rho_comm a z ▸ h)
+  have h2 := one_sub_norm_mul_le ha hz h
+  norm_num at h1 h2
   constructor <;> linarith
 
 /-- (F3), strict form: if `ρ(a, z) ≤ 1/4` then `1 - |a| < 2 (1 - |z|)` and conversely. -/
 theorem one_sub_norm_of_rho_le_quarter (ha : a ∈ 𝔻) (hz : z ∈ 𝔻) (h : rho a z ≤ 1 / 4) :
     1 - ‖z‖ < 2 * (1 - ‖a‖) ∧ 1 - ‖a‖ < 2 * (1 - ‖z‖) := by
-  have h0 := rho_nonneg a z
-  have hq : 3 / 5 ≤ (1 - rho a z) / (1 + rho a z) := by
-    rw [le_div_iff₀ (by linarith)]
-    linarith
-  have h1 := one_sub_norm_ge hz ha
-  have h2 := one_sub_norm_ge ha hz
-  rw [rho_comm z a] at h1
-  have hz1 : 0 < 1 - ‖z‖ := by linarith [mem_ball_zero_iff.1 hz]
-  have ha1 : 0 < 1 - ‖a‖ := by linarith [mem_ball_zero_iff.1 ha]
-  have h3 := mul_le_mul_of_nonneg_left hq hz1.le
-  have h4 := mul_le_mul_of_nonneg_left hq ha1.le
+  have h1 := one_sub_norm_mul_le hz ha (rho_comm a z ▸ h)
+  have h2 := one_sub_norm_mul_le ha hz h
+  have hz1 := mem_ball_zero_iff.1 hz
+  have ha1 := mem_ball_zero_iff.1 ha
+  norm_num at h1 h2
   constructor <;> linarith
 
 /-! ## Sums of Green functions -/
@@ -275,16 +305,8 @@ theorem sum_green_eq_zero (hF : ∀ a ∈ F, a ∈ 𝔻) (hz : ‖z‖ = 1) : �
 /-- A finite linear combination of harmonic functions is harmonic. -/
 theorem harmonicOnNhd_sum_mul {ι : Type*} (t : Finset ι) (c : ι → ℝ) {f : ι → ℂ → ℝ}
     {Ω : Set ℂ} (h : ∀ i ∈ t, HarmonicOnNhd (f i) Ω) :
-    HarmonicOnNhd (fun z ↦ ∑ i ∈ t, c i * f i z) Ω := by
-  classical
-  induction t using Finset.induction_on with
-  | empty =>
-    simp only [Finset.sum_empty]
-    exact harmonicOnNhd_const 0
-  | insert i t hi ih =>
-    simp only [Finset.sum_insert hi]
-    exact ((h i (Finset.mem_insert_self _ _)).const_smul (c := c i)).add
-      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+    HarmonicOnNhd (fun z ↦ ∑ i ∈ t, c i * f i z) Ω :=
+  HarmonicOnNhd.sum fun i hi ↦ (h i hi).const_smul (c := c i)
 
 /-- `z ↦ p - q f z` is harmonic if `f` is. -/
 theorem harmonicOnNhd_const_sub_mul {f : ℂ → ℝ} {Ω : Set ℂ} (p q : ℝ)
@@ -292,26 +314,38 @@ theorem harmonicOnNhd_const_sub_mul {f : ℂ → ℝ} {Ω : Set ℂ} (p q : ℝ)
   (harmonicOnNhd_const p).sub (h.const_smul (c := q))
 
 /-- A sum of Green functions of centres of bubbles is harmonic in the domain. -/
-theorem harmonicOnNhd_sum_green (hSD : (S : Set ℂ) ⊆ 𝔻) (hr1 : r < 1) (hF : F ⊆ S) :
-    HarmonicOnNhd (fun z ↦ ∑ a ∈ F, green a z) (holes S r) := by
-  have h : ∀ a ∈ F, HarmonicOnNhd (green a) (holes S r) := fun a ha ↦ by
-    refine (harmonicOnNhd_green (hSD (hF ha))).mono fun z hz ↦ ?_
-    have hz' := mem_champagne.1 hz
-    refine ⟨hz'.1, fun hza ↦ ?_⟩
-    have := hz'.2 a (hF ha)
-    rw [mem_singleton_iff.1 hza, rho_self] at this
-    linarith
-  simpa using harmonicOnNhd_sum_mul F (fun _ ↦ 1) h
+theorem harmonicOnNhd_sum_green_holes (hSD : (S : Set ℂ) ⊆ 𝔻) (hr1 : r < 1) (hF : F ⊆ S) :
+    HarmonicOnNhd (fun z ↦ ∑ a ∈ F, green a z) (holes S r) :=
+  harmonicOnNhd_sum_green (fun _ ha ↦ hSD (hF ha)) sdiff_subset fun _ ha h ↦
+    (champagne_subset_sdiff (r := fun _ ↦ 1 - r) (Finset.mem_coe.2 (hF ha)) (sub_pos.2 hr1) h).2 rfl
 
 /-- A sum of Green functions of centres of bubbles is continuous on the closure of the domain. -/
-theorem continuousOn_sum_green (hSD : (S : Set ℂ) ⊆ 𝔻) (hr1 : r < 1) (hF : F ⊆ S) :
-    ContinuousOn (fun z ↦ ∑ a ∈ F, green a z) (closure (holes S r)) := by
-  refine continuousOn_finsetSum _ fun a ha ↦ ?_
-  refine (continuousOn_green (hSD (hF ha))).mono fun z hz ↦ ?_
-  refine ⟨closure_champagne_subset _ _ hz, fun hza ↦ ?_⟩
-  have := le_rho_of_mem_closure (r := fun _ ↦ 1 - r) hSD (hF ha) hz
-  rw [mem_singleton_iff.1 hza, rho_self] at this
-  linarith
+theorem continuousOn_sum_green_holes (hSD : (S : Set ℂ) ⊆ 𝔻) (hr1 : r < 1) (hF : F ⊆ S) :
+    ContinuousOn (fun z ↦ ∑ a ∈ F, green a z) (closure (holes S r)) :=
+  continuousOn_sum_green (fun _ ha ↦ hSD (hF ha)) (closure_champagne_subset _ _) fun _ ha h ↦
+    (closure_champagne_subset_sdiff (r := fun _ ↦ 1 - r) hSD (Finset.mem_coe.2 (hF ha))
+      (sub_pos.2 hr1) h).2 rfl
+
+/-- The upper estimate of `exists_sum_green_le` for a fixed set `Λ`: at the points `z` of the disk,
+the points `a` with `|a| ≤ s` and `ρ(a, z) ≥ δ₀` contribute at most
+`β log⁺ ((1 - |z|) / (1 - s)) + K`. -/
+def DiskSumLE (Λ : Set ℂ) (β δ₀ K : ℝ) : Prop :=
+  ∀ s ∈ Ico (0 : ℝ) 1, ∀ z ∈ 𝔻, ∀ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
+    ∑ a ∈ F, green a z ≤ β * max 0 (Real.log ((1 - ‖z‖) / (1 - s))) + K
+
+/-- The upper estimate of `exists_sum_green_annulus_le` for a fixed set `Λ`: the points `a` with
+`s' < |a| ≤ s` and `ρ(a, z) ≥ δ₀` contribute at most `β log ((1 - s') / (1 - s)) + K`. -/
+def AnnulusSumLE (Λ : Set ℂ) (β δ₀ K : ℝ) : Prop :=
+  ∀ s' s : ℝ, 0 ≤ s' → s' ≤ s → s < 1 → ∀ z ∈ 𝔻, ∀ F : Finset ℂ,
+    (∀ a ∈ F, a ∈ Λ ∧ s' < ‖a‖ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
+    ∑ a ∈ F, green a z ≤ β * Real.log ((1 - s') / (1 - s)) + K
+
+/-- The lower estimate of `exists_le_sum_green_annulus` for a fixed set `Λ`: for `|z| ≤ s'` the
+points `a` with `s' < |a| ≤ s` contribute at least `α log ((1 - s') / (1 - s)) - K`. -/
+def LEAnnulusSum (Λ : Set ℂ) (α K : ℝ) : Prop :=
+  ∀ s' s : ℝ, 0 ≤ s' → s' ≤ s → s < 1 → ∀ F : Finset ℂ,
+    (∀ a, a ∈ F ↔ a ∈ Λ ∧ s' < ‖a‖ ∧ ‖a‖ ≤ s) → ∀ z : ℂ, ‖z‖ ≤ s' →
+    α * Real.log ((1 - s') / (1 - s)) - K ≤ ∑ a ∈ F, green a z
 
 /-- By (F1) and (F2), the points near `z` contribute at most `log (1 / (1 - r))` to a sum. -/
 theorem sum_green_le_add (hΛ : SepBy δ Λ) (hδ₀ : δ₀ ≤ δ / 2) (hSΛ : ∀ a ∈ S, a ∈ Λ)
@@ -336,10 +370,7 @@ theorem sum_green_le_add (hΛ : SepBy δ Λ) (hδ₀ : δ₀ ≤ δ / 2) (hSΛ :
 /-- The lower estimate between two circles: if `|z| ≤ s_j^+`, the points with
 `s_j < |a| ≤ s_{j+1}^-` contribute at least `α x - C` at `z`. The constant `C` is the one of
 `exists_le_sum_green_annulus` plus `2 α log 2`. -/
-theorem le_sum_green_level {K : ℝ} (hL : LowerSum Λ α C₀)
-    (hK : ∀ Λ : Set ℂ, SepBy δ Λ → LowerSum Λ α C₀ → ∀ s' s : ℝ, 0 ≤ s' → s' ≤ s →
-      s < 1 → ∀ F : Finset ℂ, (∀ a, a ∈ F ↔ a ∈ Λ ∧ s' < ‖a‖ ∧ ‖a‖ ≤ s) → ∀ z : ℂ, ‖z‖ ≤ s' →
-      α * Real.log ((1 - s') / (1 - s)) - K ≤ ∑ a ∈ F, green a z)
+theorem le_sum_green_level {K : ℝ} (hK : LEAnnulusSum Λ α K)
     (hΛ : SepBy δ Λ) (hS : ∀ a, a ∈ S ↔ a ∈ Λ ∧ 1 / 2 < ‖a‖ ∧ ‖a‖ < r)
     (hx : 3 * Real.log 2 ≤ x) {j : ℕ} (hj : 1 - r ≤ Real.exp (-(((j + 1 : ℕ) : ℝ) * x)))
     (hF : F ⊆ S)
@@ -368,7 +399,7 @@ theorem le_sum_green_level {K : ℝ} (hL : LowerSum Λ α C₀)
     have : 1 - e / 2 < ‖a‖ := (le_max_left _ _).trans_lt ha1
     rw [level, ← he]
     linarith
-  have h1 := hK Λ hΛ hL s' (1 - 2 * e') h0 hle ht1 G hG z (hz.trans (le_max_left _ _))
+  have h1 := hK s' (1 - 2 * e') h0 hle ht1 G hG z (hz.trans (le_max_left _ _))
   have hlog : Real.log ((1 - s') / (1 - (1 - 2 * e'))) = x - 2 * Real.log 2 := by
     have h2 : (1 - s') / (1 - (1 - 2 * e')) = (1 * e) / (4 * e') := by
       rw [hs'']

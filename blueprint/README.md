@@ -36,12 +36,14 @@ on essential minorants [6] with (2.4), (2.5), and the probabilistic description 
 | M04 | Sums | sums over separated points versus integrals; Lemma 5.1 | M01 |
 | M05 | Density | densities, sums of Green functions on annuli, good centres | M04 |
 | M06 | RadialBubbles | Theorem 2.1, (2.2), Akeroyd | M03, M04 |
-| M07 | Recursion | parts 1 and 3 of Theorem 3.1 | M03, M05 |
-| M08 | WeightedSums | parts 2 and 4 of Theorem 3.1 | M03, M05 |
+| M07 | Annuli | common setting of the four parts of Theorem 3.1: the circles `s_j`, the domain `holes S r`, comparison, sums over annuli | M03, M05 |
+| M07 | Recursion | parts 1 and 3 of Theorem 3.1 | Annuli |
+| M08 | WeightedSums | parts 2 and 4 of Theorem 3.1 | Annuli |
 | M09 | HarmonicDensity | Theorem 3.1 | M07, M08 |
 | M10 | AnalyticGrowth | Lemmas 4.1, 4.2 from Theorem A | M05 |
 
-Every declaration of a scaffold file is stated with `sorry`; the proof is in the module document `Mxx_*.md`. The statement in the Lean file is the binding one.
+All statements are proved in Lean, without `sorry`. Each module document `Mxx_*.md` has the statements, the proofs as planned, and "Implementation notes" with the differences between the plan
+and the Lean proof. The statement in the Lean file is the binding one. The document of `Annuli` is M07. The final quality pass is described in `QUALITY_PASS.md`.
 Conventions: `GUIDE_impl.md`; files ≤ 1500 lines, lines ≤ 100, declarations ≤ 100 lines.
 
 ## 4. Notation used in the module documents

@@ -5,8 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import HarmonicMeasureDensities.Champagne
-public import HarmonicMeasureDensities.Density
 public import HarmonicMeasureDensities.Annuli
 
 /-!
@@ -14,6 +12,17 @@ public import HarmonicMeasureDensities.Annuli
 
 One harmonic function `U = ∑ w_j U_j`, with explicit weights, is compared with the harmonic measure
 of the bubbles.
+
+## Implementation notes
+
+* `U_j` is the sum of the Green functions of the centres with `s_j < |a| ≤ s_{j+1}`, and
+  `w_j = q^{n-1-j} / A` or `q^{n-1-j} / (A + b)`, where `A = log (1 / (1 - r))`. The weights are
+  chosen so that `weights_identity` gives the value `1` on the boundaries of the bubbles.
+* Second part: `U ≥ 1` on the bubbles (`one_le_weightedGreen`) and `U(0)` is small
+  (`weightedGreen_zero_le`). Fourth part: the opposite inequalities (`weightedGreen_le_one`,
+  `le_weightedGreen_zero`).
+* The tolerance `ε'` and the number `n` of annuli depend on `ε` and on the bound `B` of the
+  densities, but not on `α` or `β` (`exists_exp_le_one_sub_pow`, `exists_inv_pow_le_exp`).
 -/
 
 @[expose] public noncomputable section
@@ -36,6 +45,7 @@ theorem weights_identity (q : ℝ) (m : ℕ) : q ^ m + (1 - q) * ∑ l ∈ Finse
 private def annulusPts (S : Finset ℂ) (x : ℝ) (j : ℕ) : Finset ℂ :=
   S.filter fun a ↦ level x j < ‖a‖ ∧ ‖a‖ ≤ level x (j + 1)
 
+/-- The centres of an annulus are centres of bubbles. -/
 private theorem annulusPts_subset (j : ℕ) : annulusPts S x j ⊆ S := Finset.filter_subset _ _
 
 /-- The first `m` annuli make up the disk `|a| ≤ s_m`. -/
@@ -45,7 +55,7 @@ private theorem sum_annuli (hx : 0 ≤ x) (hS : ∀ a ∈ S, 0 < ‖a‖) (f : �
   | zero =>
     have h : (S.filter fun a ↦ ‖a‖ ≤ level x 0) = ∅ := by
       refine Finset.filter_eq_empty_iff.2 fun a ha h ↦ ?_
-      have h0 : level x 0 = 0 := by simp [level]
+      rw [level_zero] at h
       linarith [hS a ha]
     rw [h, Finset.sum_empty, Finset.sum_range_zero]
   | succ m ih =>
@@ -73,7 +83,7 @@ private theorem exists_mem_annulusPts {c : ℂ} (hc : c ∈ S) (h0 : 0 < ‖c‖
     induction m with
     | zero =>
       intro _ h'
-      have h0' : level x 0 = 0 := by simp [level]
+      rw [level_zero] at h'
       linarith
     | succ m ih =>
       intro hm h'
@@ -104,16 +114,19 @@ private theorem total_identity (q : ℝ) (n : ℕ) :
 private def weightedGreen (S : Finset ℂ) (x : ℝ) (n : ℕ) (w : ℕ → ℝ) (z : ℂ) : ℝ :=
   ∑ j ∈ Finset.range n, w j * ∑ a ∈ annulusPts S x j, green a z
 
+/-- `U` is harmonic in the domain. -/
 private theorem harmonicOnNhd_weightedGreen (hSD : (S : Set ℂ) ⊆ 𝔻) (hr1 : r < 1)
     (w : ℕ → ℝ) : HarmonicOnNhd (weightedGreen S x n w) (holes S r) :=
   harmonicOnNhd_sum_mul _ w fun j _ ↦
-    harmonicOnNhd_sum_green hSD hr1 (annulusPts_subset j)
+    harmonicOnNhd_sum_green_holes hSD hr1 (annulusPts_subset j)
 
+/-- `U` is continuous on the closure of the domain. -/
 private theorem continuousOn_weightedGreen (hSD : (S : Set ℂ) ⊆ 𝔻) (hr1 : r < 1)
     (w : ℕ → ℝ) : ContinuousOn (weightedGreen S x n w) (closure (holes S r)) :=
   continuousOn_finsetSum _ fun j _ ↦ continuousOn_const.mul
-    (continuousOn_sum_green hSD hr1 (annulusPts_subset j))
+    (continuousOn_sum_green_holes hSD hr1 (annulusPts_subset j))
 
+/-- `U` vanishes on the unit circle. -/
 private theorem weightedGreen_eq_zero (hSD : (S : Set ℂ) ⊆ 𝔻) (w : ℕ → ℝ) {z : ℂ}
     (hz : ‖z‖ = 1) : weightedGreen S x n w z = 0 :=
   Finset.sum_eq_zero fun j _ ↦ by
@@ -189,18 +202,17 @@ private theorem weightedGreen_zero_le {b q A E : ℝ} (hA0 : 0 < A) (hq : q = 1 
 
 /-- The estimate of the second part for a given number `n` of annuli. -/
 private theorem pow_sub_le_harmonicMeasure {K ε' A : ℝ} (hα : 0 ≤ α) (hαn : α ≤ n)
-    (hK0 : 0 ≤ K) (hL : LowerSum Λ α C₀)
-    (hK : ∀ Λ : Set ℂ, SepBy δ Λ → LowerSum Λ α C₀ → ∀ s' s : ℝ, 0 ≤ s' → s' ≤ s →
-      s < 1 → ∀ F : Finset ℂ, (∀ a, a ∈ F ↔ a ∈ Λ ∧ s' < ‖a‖ ∧ ‖a‖ ≤ s) → ∀ z : ℂ, ‖z‖ ≤ s' →
-      α * Real.log ((1 - s') / (1 - s)) - K ≤ ∑ a ∈ F, green a z)
+    (hK0 : 0 ≤ K)
+    (hK : LEAnnulusSum Λ α K)
     (hΛ : SepBy δ Λ) (hS : ∀ a, a ∈ S ↔ a ∈ Λ ∧ 1 / 2 < ‖a‖ ∧ ‖a‖ < r)
     (hr12 : 1 / 2 < r) (hr1 : r < 1) (hx : 3 * Real.log 2 ≤ x)
     (hr : 1 - r = Real.exp (-(n * x))) (hA : -Real.log (1 - r) = A) (hA0 : 0 < A)
-    (hnx : n * x = A) (htot : ∑ a ∈ S, green a 0 ≤ (α + ε') * A + C₀) :
+    (htot : ∑ a ∈ S, green a 0 ≤ (α + ε') * A + C₀) :
     (1 - α / n) ^ n - ε' - (C₀ + n * (2 * α * Real.log 2 + K)) / A ≤
       (harmonicMeasure (holes S r) 0).real (sphere (0 : ℂ) 1) := by
   have hr0 : 0 < r := by linarith
   have hx0 : 0 < x := by linarith [Real.log_pos one_lt_two]
+  have hnx : n * x = A := by rw [← hA, hr, Real.log_exp, neg_neg]
   have hn0 : n ≠ 0 := by
     rintro rfl
     rw [Nat.cast_zero, zero_mul] at hnx
@@ -219,9 +231,7 @@ private theorem pow_sub_le_harmonicMeasure {K ε' A : ℝ} (hα : 0 ≤ α) (hα
   have hq0 : 0 ≤ q := by rw [hq]; linarith
   have hq1 : q ≤ 1 := sub_le_self _ (div_nonneg hb0 hA0.le)
   have hSD : (S : Set ℂ) ⊆ 𝔻 := fun a ha ↦ hΛ.subset ((hS a).1 ha).1
-  have hlast : level x n = r := by
-    rw [level, ← hr]
-    ring
+  have hlast := level_eq hr
   have hSn : ∀ a ∈ S, 0 < ‖a‖ ∧ ‖a‖ ≤ level x n := fun a ha ↦ by
     have := (hS a).1 ha
     exact ⟨by linarith [this.2.1], hlast.symm ▸ this.2.2.le⟩
@@ -229,7 +239,7 @@ private theorem pow_sub_le_harmonicMeasure {K ε' A : ℝ} (hα : 0 ≤ α) (hα
       b ≤ ∑ a ∈ annulusPts S x j, green a z := fun j hj z hz ↦ by
     have hz1 : ‖z‖ ≤ 1 := by linarith [Real.exp_pos (-(j * x))]
     refine max_le (sum_green_nonneg (fun a ha ↦ hSD (annulusPts_subset j ha)) hz1) ?_
-    refine le_sum_green_level hL hK hΛ hS hx (j := j) ?_ (annulusPts_subset j)
+    refine le_sum_green_level hK hΛ hS hx (j := j) ?_ (annulusPts_subset j)
       (fun a ha h1 h2 ↦ Finset.mem_filter.2 ⟨ha, h1, h2.trans ?_⟩) hz
     · rw [hr]
       exact exp_level_anti hx0.le hj
@@ -333,13 +343,11 @@ theorem exists_harmonicMeasure_ge_of_center (hδ : 0 < δ) (hδ1 : δ < 1) (hε 
     (le_max_right _ _).trans ((le_max_right _ _).trans hAA)
   have hA0 : 0 < A := by linarith
   have hnR : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  have hnx : (n : ℝ) * (A / n) = A := mul_div_cancel₀ _ hnR.ne'
-  have hrx : 1 - r = Real.exp (-(n * (A / n))) := by
-    rw [hnx, ← hA, neg_neg, Real.exp_log h1r]
+  have hrx : 1 - r = Real.exp (-(n * (A / n))) := one_sub_eq_exp hn hr.2
   obtain ⟨S, hS⟩ := exists_centres hδ hΛ hr.2
   rw [localChampagne_zero_eq hS]
-  have h := pow_sub_le_harmonicMeasure hα.1 hαn hK0 hL hK hΛ hS hr12 hr.2
-    ((le_div_iff₀ hnR).2 hA1) hrx hA hA0 hnx (hsum S fun a ha ↦ (hS a).1 ha)
+  have h := pow_sub_le_harmonicMeasure hα.1 hαn hK0 (hK Λ hΛ hL) hΛ hS hr12 hr.2
+    ((le_div_iff₀ hnR).2 hA1) hrx hA hA0 (hsum S fun a ha ↦ (hS a).1 ha)
   have hsmall : (C₀ + n * (2 * α * Real.log 2 + K)) / A ≤ ε' :=
     (div_le_iff₀ hA0).2 (((div_le_iff₀ hε').1 hA3).trans_eq (mul_comm _ _))
   linarith
@@ -348,14 +356,9 @@ theorem exists_harmonicMeasure_ge_of_center (hδ : 0 < δ) (hδ1 : δ < 1) (hε 
 
 /-- `U ≤ 1` on the boundaries of the bubbles (fourth part). -/
 private theorem weightedGreen_le_one {b q A K₁ K₂ : ℝ} {c z : ℂ} {i : ℕ}
-    (hΛ : SepBy δ Λ) (hUp : UpperSum Λ β C₀) (hδ₀ : δ₀ ≤ δ / 2) (hδ₀' : δ₀ ≤ 1 / 3)
-    (hK₁ : ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₀ → ∀ s ∈ Ico (0 : ℝ) 1, ∀ z ∈ 𝔻,
-      ∀ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
-      ∑ a ∈ F, green a z ≤ β * max 0 (Real.log ((1 - ‖z‖) / (1 - s))) + K₁)
-    (hK₂ : ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₀ → ∀ s' s : ℝ, 0 ≤ s' → s' ≤ s →
-      s < 1 → ∀ z ∈ 𝔻, ∀ F : Finset ℂ,
-      (∀ a ∈ F, a ∈ Λ ∧ s' < ‖a‖ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
-      ∑ a ∈ F, green a z ≤ β * Real.log ((1 - s') / (1 - s)) + K₂)
+    (hΛ : SepBy δ Λ) (hδ₀ : δ₀ ≤ δ / 2) (hδ₀' : δ₀ ≤ 1 / 3)
+    (hK₁ : DiskSumLE Λ β δ₀ K₁)
+    (hK₂ : AnnulusSumLE Λ β δ₀ K₂)
     (hS : ∀ a, a ∈ S ↔ a ∈ Λ ∧ 1 / 2 < ‖a‖ ∧ ‖a‖ < r) (hβ : 0 ≤ β)
     (hx : 3 * Real.log 2 ≤ x) (hr0 : 0 < r) (hr1 : r < 1) (hrδ : 1 - r < δ₀)
     (hA : -Real.log (1 - r) = A) (hA0 : 0 < A) (hb : 0 ≤ b)
@@ -381,29 +384,22 @@ private theorem weightedGreen_le_one {b q A K₁ K₂ : ℝ} {c z : ℂ} {i : �
       q ^ (n - 1 - j) / (A + b) * G j ≤ b / (A + b) * q ^ (n - 1 - j) := fun j hj ↦ by
     rw [Finset.mem_Ico] at hj
     refine le_of_le_of_eq (mul_le_mul_of_nonneg_left (show G j ≤ b from ?_) (hw j)) (by ring)
-    have hs1 : level x (j + 1) < 1 := sub_lt_self _ (Real.exp_pos _)
-    refine (hK₂ Λ hΛ hUp (level x j) (level x (j + 1))
-      (sub_nonneg.2 (exp_level_le_one hx0.le j)) (level_mono hx0.le j.le_succ) hs1 z hz1 _
+    refine (hK₂ (level x j) (level x (j + 1))
+      (level_nonneg hx0.le j) (level_mono hx0.le j.le_succ) (level_lt_one x _) z hz1 _
       fun a ha ↦ ?_).trans (le_of_eq_of_le ?_ hbK₂)
     · have ha' := Finset.mem_filter.1 ha
       refine ⟨hSΛ a ha'.1, ha'.2.1, ha'.2.2, le_of_not_gt fun h ↦ ?_⟩
       have := eq_of_rho_lt hΛ hδ₀ (hSΛ a ha'.1) (hSΛ c hcS) hz1 h (hcz.trans_lt hrδ)
       subst this
       exact (hci.2.trans (level_mono hx0.le hj.1)).not_gt ha'.2.1
-    · have h1 : (1 - level x j) / (1 - level x (j + 1)) =
-          (1 * Real.exp (-(j * x))) / (1 * Real.exp (-(((j + 1 : ℕ) : ℝ) * x))) := by
-        simp only [level, sub_sub_cancel, one_mul]
-      rw [h1, log_exp_ratio one_pos one_pos, div_one, Real.log_one]
-      push_cast
-      ring
+    · rw [log_level_ratio]
   have hnear : ∑ j ∈ Finset.range (i + 1), G j ≤ A + b := by
     rw [hGdef, sum_annuli hx0.le fun a ha ↦ by linarith [((hS a).1 ha).2.1]]
     refine (sum_green_le_add hΛ hδ₀ hSΛ (Finset.filter_subset _ _) hr0 hr1 hzc hz).trans ?_
     rw [hA]
     refine add_le_add le_rfl (le_trans ?_ hbK₁)
-    have hs0 : 0 ≤ level x (i + 1) := sub_nonneg.2 (exp_level_le_one hx0.le _)
-    have hs1 : level x (i + 1) < 1 := sub_lt_self _ (Real.exp_pos _)
-    refine (hK₁ Λ hΛ hUp _ ⟨hs0, hs1⟩ z hz1 _ fun a ha ↦ ?_).trans
+    refine (hK₁ (level x (i + 1)) ⟨level_nonneg hx0.le _, level_lt_one x _⟩ z hz1 _
+      fun a ha ↦ ?_).trans
       (add_le_add (mul_le_mul_of_nonneg_left (max_le ?_ ?_) hβ) le_rfl)
     · rw [Finset.mem_filter, Finset.mem_filter] at ha
       exact ⟨hSΛ a ha.1.1, ha.1.2, ha.2⟩
@@ -474,22 +470,18 @@ private theorem le_weightedGreen_zero {b q A E : ℝ} (hA0 : 0 < A) (hb : 0 ≤ 
 /-- The estimate of the fourth part for a given number `n` of annuli. -/
 private theorem harmonicMeasure_le_pow_add {K₁ K₂ ε' A : ℝ} (hβ : 0 ≤ β)
     (hC₀ : 0 ≤ C₀) (hε' : 0 ≤ ε') (hK₁0 : 0 ≤ K₁) (hK₂0 : 0 ≤ K₂) (hδ₀ : δ₀ ≤ δ / 2)
-    (hδ₀' : δ₀ ≤ 1 / 3) (hUp : UpperSum Λ β C₀)
-    (hK₁ : ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₀ → ∀ s ∈ Ico (0 : ℝ) 1, ∀ z ∈ 𝔻,
-      ∀ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
-      ∑ a ∈ F, green a z ≤ β * max 0 (Real.log ((1 - ‖z‖) / (1 - s))) + K₁)
-    (hK₂ : ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₀ → ∀ s' s : ℝ, 0 ≤ s' → s' ≤ s →
-      s < 1 → ∀ z ∈ 𝔻, ∀ F : Finset ℂ,
-      (∀ a ∈ F, a ∈ Λ ∧ s' < ‖a‖ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
-      ∑ a ∈ F, green a z ≤ β * Real.log ((1 - s') / (1 - s)) + K₂)
+    (hδ₀' : δ₀ ≤ 1 / 3)
+    (hK₁ : DiskSumLE Λ β δ₀ K₁)
+    (hK₂ : AnnulusSumLE Λ β δ₀ K₂)
     (hΛ : SepBy δ Λ) (hS : ∀ a, a ∈ S ↔ a ∈ Λ ∧ 1 / 2 < ‖a‖ ∧ ‖a‖ < r)
     (hr12 : 1 / 2 < r) (hr1 : r < 1) (hrδ : 1 - r < δ₀) (hx : 3 * Real.log 2 ≤ x)
     (hr : 1 - r = Real.exp (-(n * x))) (hA : -Real.log (1 - r) = A) (hA0 : 0 < A)
-    (hnx : n * x = A) (htot : (β - ε') * A - C₀ ≤ ∑ a ∈ S, green a 0) :
+    (htot : (β - ε') * A - C₀ ≤ ∑ a ∈ S, green a 0) :
     (harmonicMeasure (holes S r) 0).real (sphere (0 : ℂ) 1) ≤
       ((1 + β / n) ^ n)⁻¹ + ε' + (C₀ + n * (K₁ + K₂ + β * Real.log 2)) / A := by
   have hr0 : 0 < r := by linarith
   have hx0 : 0 < x := by linarith [Real.log_pos one_lt_two]
+  have hnx : n * x = A := by rw [← hA, hr, Real.log_exp, neg_neg]
   have hn0 : n ≠ 0 := by
     rintro rfl
     rw [Nat.cast_zero, zero_mul] at hnx
@@ -502,9 +494,7 @@ private theorem harmonicMeasure_le_pow_add {K₁ K₂ ε' A : ℝ} (hβ : 0 ≤ 
   have hb0 : 0 ≤ b := add_nonneg (mul_nonneg hβ hx0.le) hC0
   set q := A / (A + b) with hq
   have hSD : (S : Set ℂ) ⊆ 𝔻 := fun a ha ↦ hΛ.subset ((hS a).1 ha).1
-  have hlast : level x n = r := by
-    rw [level, ← hr]
-    ring
+  have hlast := level_eq hr
   have hSn : ∀ a ∈ S, 0 < ‖a‖ ∧ ‖a‖ ≤ level x n := fun a ha ↦ by
     have := (hS a).1 ha
     exact ⟨by linarith [this.2.1], hlast.symm ▸ this.2.2.le⟩
@@ -520,25 +510,20 @@ private theorem harmonicMeasure_le_pow_add {K₁ K₂ ε' A : ℝ} (hβ : 0 ≤ 
     · rw [hU, weightedGreen_eq_zero hSD _ h, hcirc z hz h, mul_zero, sub_zero]
     · obtain ⟨i, hi, hci⟩ := exists_mem_annulusPts hc (hSn c hc).1 (hSn c hc).2
       rw [hbub z hz c hc hcz, one_mul, sub_nonneg]
-      exact weightedGreen_le_one hΛ hUp hδ₀ hδ₀' hK₁ hK₂ hS hβ hx hr0 hr1 hrδ hA hA0 hb0
+      exact weightedGreen_le_one hΛ hδ₀ hδ₀' hK₁ hK₂ hS hβ hx hr0 hr1 hrδ hA hA0 hb0
         (by linarith) (by linarith) hq hi hci h hz hcz
   have hU0 : 1 - q ^ n - (ε' * A + C₀ + n * C) / A ≤ U 0 := by
     refine le_weightedGreen_zero hA0 hb0 hq (fun j _ ↦ ?_) ?_
       (add_nonneg (add_nonneg (mul_nonneg hε' hA0.le) hC₀) (mul_nonneg hnR.le hC0))
-    · have hs1 : level x (j + 1) < 1 := sub_lt_self _ (Real.exp_pos _)
-      refine (hK₂ Λ hΛ hUp (level x j) (level x (j + 1))
-        (sub_nonneg.2 (exp_level_le_one hx0.le j)) (level_mono hx0.le j.le_succ) hs1 0
+    · refine (hK₂ (level x j) (level x (j + 1))
+        (level_nonneg hx0.le j) (level_mono hx0.le j.le_succ) (level_lt_one x _) 0
         (mem_ball_self one_pos) _ fun a ha ↦ ?_).trans ?_
       · have ha' := Finset.mem_filter.1 ha
         have := (hS a).1 ha'.1
         refine ⟨this.1, ha'.2.1, ha'.2.2, ?_⟩
         rw [rho_zero_right]
         linarith [this.2.1]
-      · have h1 : (1 - level x j) / (1 - level x (j + 1)) =
-            (1 * Real.exp (-(j * x))) / (1 * Real.exp (-(((j + 1 : ℕ) : ℝ) * x))) := by
-          simp only [level, sub_sub_cancel, one_mul]
-        rw [h1, log_exp_ratio one_pos one_pos, div_one, Real.log_one]
-        push_cast
+      · rw [log_level_ratio]
         linarith
     · rw [sum_all_annuli hx0.le hSn]
       have h2 : (n : ℝ) * b = β * A + n * C := by
@@ -635,9 +620,7 @@ theorem exists_harmonicMeasure_le_of_center (hδ : 0 < δ) (hδ1 : δ < 1) (hε 
   have hA0 : 0 < A := lt_of_lt_of_le
     (mul_pos (mul_pos three_pos (Real.log_pos one_lt_two)) hnR) hA1
   have hrδ : 1 - r < δ₀ := (Real.log_lt_log_iff h1r hδ₀).1 (by linarith)
-  have hnx : (n : ℝ) * (A / n) = A := mul_div_cancel₀ _ hnR.ne'
-  have hrx : 1 - r = Real.exp (-(n * (A / n))) := by
-    rw [hnx, ← hA, neg_neg, Real.exp_log h1r]
+  have hrx : 1 - r = Real.exp (-(n * (A / n))) := one_sub_eq_exp hn hr.2
   obtain ⟨S, hS⟩ := exists_centres hδ hΛ hr.2
   rw [localChampagne_zero_eq hS]
   have htot : (β - ε') * A - C₀ ≤ ∑ a ∈ S, green a 0 := by
@@ -645,8 +628,8 @@ theorem exists_harmonicMeasure_le_of_center (hδ : 0 < δ) (hδ1 : δ < 1) (hε 
     refine h.trans (Finset.sum_le_sum_of_subset_of_nonneg (fun a ha ↦ (hS a).2 (hF a ha))
       fun a ha _ ↦ green_nonneg (hΛ.subset ((hS a).1 ha).1) (mem_closedBall_self zero_le_one))
   have h := harmonicMeasure_le_pow_add hβ.1 hC₀ hε'.le hK₁0 hK₂0 (min_le_left _ _)
-    (min_le_right _ _) hUp hK₁ hK₂ hΛ hS hr12 hr.2 hrδ ((le_div_iff₀ hnR).2 hA1) hrx hA hA0
-    hnx htot
+    (min_le_right _ _) (hK₁ Λ hΛ hUp) (hK₂ Λ hΛ hUp) hΛ hS hr12 hr.2 hrδ ((le_div_iff₀ hnR).2 hA1)
+    hrx hA hA0 htot
   have hsmall : (C₀ + n * C) / A ≤ ε' :=
     (div_le_iff₀ hA0).2 (((div_le_iff₀ hε').1 hA3).trans_eq (mul_comm _ _))
   refine h.trans (le_trans ?_ (hpow β hβ))
