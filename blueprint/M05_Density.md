@@ -112,3 +112,12 @@ Let `V = ∑_{L'} G_a`, `δ₁ ≤ δ/4` small with `(δ/2-δ₁)/(δ/2+δ₁) �
    `V'(z*) ≤ ((δ/2+δ₁)/(δ/2-δ₁)) V'(c)`. So `V'(c) ≥ (1-κ)(T-C)`.
 3. *Cut to `1/2 < ρ(a,c) < r`.* Points `a ∈ L'`, `a ≠ c`, `ρ(a,c) ≥ r`: `|a| ≤ r`, tail estimate with `s = R = r` (`1-r ≤ (1-r)/(1-|c|)`), so `∑ G ≤ C/δ`. Points with `ρ ≤ 1/2`: `G ≤ log 1/δ ≤ C(1-ρ²)²`,
    sum `≤ C`. The rest is the sum we want: `≥ (1-κ)β'ℓ(r) - C ≥ βℓ(r) - C`.
+
+## Implementation notes
+All declarations of `Density.lean` are proved. Deviations from the text above (statements unchanged):
+* `lowerDensity_pos_iff` (⇐): no integral against `dm/(1-|w|²)`. The covering gives, by comparing Euclidean areas, that the points with `1-|a|` comparable to `h` contribute at
+  least a fixed `c₀ > 0` to `∑(1-|a|)` (`exists_sum_annulus_of_cover`); summing over `h = (κ²/4)^k/3` gives a lower sum (`exists_sum_of_cover`).
+* `exists_lowerSum`: for `R` below the threshold take `F = ∅` and the constant `α ℓ(R₁)`.
+* `exists_le_sum_green_annulus`: the case `R = 0` needs no separate treatment (then `F₀` is empty).
+* `exists_le_center`: the argument is run on the finite set of points that realizes the lower bound `β'ℓ(r)`, not on the whole level set (`exists_near_point`,
+  `exists_center_sum`, `exists_sum_cut`); `δ₁ = δ(1-θ)/4` with `θ = (β⁺ + β')/(2β')`. In the third step the points with `ρ ≤ 1/2` are bounded with `exists_sum_sq_le`.
