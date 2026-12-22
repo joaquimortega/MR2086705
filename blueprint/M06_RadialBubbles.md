@@ -69,3 +69,10 @@ theorem akeroyd_question (hΛ : IsUniformlyDense Λ) {γ : ℝ} (hγ : 0 < γ) :
 ```
 `c₀ ≤ min(δ/2, m, 1/2)`, `m = inf {|a| : a ∈ Λ, a ≠ 0} > 0`; the necessity lemma applies also if `0 ∈ Λ` (`φ 0 = c`). Disjoint: `ρ(a,b) ≤ 2c < δ` otherwise (`rho_le_add`). `0 ∈ Ω`: `ρ(a,0) = |a| ≥ m > c ≥ φ(|a|)`. Lengths: the term is `≤ C(1-|a|)^{1+γ}`; the block
 `2^{-j-1} < 1-|a| ≤ 2^{-j}` has `≤ C2^{j+1}` points, total `≤ C2^{-jγ}`. Harmonic measure zero: `L(t) = log 1/c + γ log 1/(1-t)`, `L(1-2^{-j}) = log 1/c + γ j log 2`, harmonic series diverges.
+
+## Implementation notes
+* All statements proved as planned; `theorem2_1`, `akeroyd_question` use M04 as black boxes.
+* The annulus summation is a single private lemma (`summable_of_dyadic_le`), used with weights `1/L(s_j)` (Green function) and `2^{-γj}` (lengths).
+* Sufficiency: no compactness for the finite part; `1-ρ(a,z)² ≤ 4(1-|z|)/(1-|a|)` gives an explicit smallness of `G_a` near the circle. The same estimate gives (†)
+  in the necessity part, with `K = max (16/(1-r₀)) (32/((1-r₀)c₁))`.
+* Sufficiency: the tail is taken `< 1/8` (not `1/4`), so that the existence of a good point follows from a non-strict integral inequality.
