@@ -31,6 +31,19 @@ structure SepFinset (δ : ℝ) (F : Finset ℂ) : Prop where
 theorem SepFinset.mono {δ : ℝ} {F F' : Finset ℂ} (h : SepFinset δ F) (hF : F' ⊆ F) :
     SepFinset δ F' := sorry
 
+/-- `Λ ⊆ 𝔻` with mutual pseudohyperbolic distances at least `δ`. -/
+structure SepBy (δ : ℝ) (Λ : Set ℂ) : Prop where
+  /-- The points lie in the disk. -/
+  subset : Λ ⊆ 𝔻
+  /-- The points are `δ`-separated. -/
+  separated : ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → δ ≤ rho a b
+
+theorem SepBy.isSeparatedSeq {δ : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (h : SepBy δ Λ) :
+    IsSeparatedSeq Λ := sorry
+
+theorem IsSeparatedSeq.exists_sepBy {Λ : Set ℂ} (h : IsSeparatedSeq Λ) :
+    ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ SepBy δ Λ := sorry
+
 /-- Comparison of a sum over separated points with an integral. -/
 theorem exists_sum_le_lintegral {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
     ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepFinset δ F → ∀ s ∈ Ico (0 : ℝ) 1,

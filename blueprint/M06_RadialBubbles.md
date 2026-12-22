@@ -25,7 +25,7 @@ theorem summable_green_zero (hΛ : IsSeparatedSeq Λ) (h0 : (0 : ℂ) ∉ Λ) (h
 ```
 `s_j = 1-2^{-j}`. Let `m = inf_{a∈Λ}|a| > 0` (finitely many points in `|a| ≤ 1/2`, `0 ∉ Λ`). `G_a(0) = log 1/|a| ≤ (1-|a|²)/m ≤ 2(1-|a|)/m`. The number of `a` with `s_j ≤ |a| < s_{j+1}` is `≤ C 2^{j+1}`
 (`exists_card_le`), each term is `≤ (2·2^{-j}/m)/L(s_j)` for `j ≥ 1`; so the block `j ≥ 1` contributes `≤ C'/L(s_j)`, summable by the previous theorem with `K = 2`. The block `j = 0` is finite.
-Write it as a bound of finite sums (`summable_of_sum_le`): for a finset of `Λ`, group by `j` (`Finset.sum_fiberwise`).
+Write it as a bound of finite sums (`summable_of_sum_le`): for a finset of `Λ`, group by `j` (`Finset.sum_fiberwise_of_maps_to`).
 ```lean
 theorem exists_harmonicMeasure_pos (hΛ : IsSeparatedSeq Λ) (h0 : (0 : ℂ) ∉ Λ)
     (hφ : IsRadiusFunction φ)
@@ -37,16 +37,18 @@ Let `S(z) = ∑' ofReal(G_a(z)/L_a)`, `L_a = L(|a|)`. By `one_sub_harmonicMeasur
 * A finite `F ⊆ Λ` has `∑_{a∉F} G_a(0)/L_a < 1/4`.
 * The finite sum `S_F(z) = ∑_F G_a(z)/L_a` is continuous near the circle and `0` on it, so `S_F < 1/2` for `|z| = s`, `s` close to 1 and `s > |a|` for `a ∈ F` (uniformly on the circle: compactness).
 * Circle average: for `0 < s < 1`, `(2π)⁻¹∫ G_a(se^{iθ})dθ ≤ G_a(0)` (superharmonic; `G_a = log|1-āz| - log|z-a|`, the first has average `log 1 = 0`, the second `max(log s, log|a|)`
-  by `circleAverage_log_norm_sub_id_const_eq_log_radius_add_posLog` or the like). By Tonelli the average of the tail is `≤ 1/4`, so at some `z` with `|z| = s` the tail is `≤ 1/4`
+  by `circleAverage_log_norm_sub_const_eq_log_radius_add_posLog`). By Tonelli the average of the tail is `≤ 1/4`, so at some `z` with `|z| = s` the tail is `≤ 1/4`
   (`exists_le_lintegral`/`measure_pos`), and `S(z) < 3/4 + …< 1`.
 * `z ∈ Ω`: if `z ∈ D(a, φ(|a|))` then `G_a(z)/L_a ≥ 1`, contradiction (`z ≠ a` since then … note `green a a = 0` by the junk value `log 0 = 0`! So choose `s ∉ {|a|}`, a countable set of radii).
 ```lean
-theorem harmonicMeasure_eq_zero_of_not_integrableOn (hΛ : IsUniformlyDense Λ) (h0 : (0 : ℂ) ∉ Λ)
+theorem harmonicMeasure_eq_zero_of_not_integrableOn (hΛ : IsUniformlyDense Λ)
     (hφ : IsRadiusFunction φ)
+    (h0 : (0 : ℂ) ∈ Λ → φ 0 < 1 ∧ ∀ t ∈ Ioo (0 : ℝ) 1, φ t ≤ φ 0)
     (hI : ¬ IntegrableOn (fun t ↦ 1 / ((1 - t) * Real.log (1 / φ t))) (Ioo 0 1)) :
     ∀ z ∈ radialChampagne Λ φ,
       (harmonicMeasure (radialChampagne Λ φ) z).real (sphere (0 : ℂ) 1) = 0
 ```
+Only `0 < φ(|a|) ≤ max c (φ 0) < 1` and `L(|a|) ≤ L(s_j)` for `|a| < s_j` are used; both hold for `a = 0` by `h0`.
 Let `r₀ < 1` be the covering radius, `r₀ ≥ 1/2` w.l.o.g., `c₁ = log 1/r₀ > 0`. Choose `K ≥ 4/(1-r₀)` also so large that (†) below holds.
 Fix `N` and `S_N = Λ ∩ {|a| ≤ s_N}` (finite), `Ω_N = champagne S_N φ(|·|) ⊇ Ω`, `u` its outer solution. By `harmonicMeasure_champagne_mono`, `ω(z) ≤ u(z)` on `Ω`.
 *Claim*: for `1 ≤ j ≤ N`, if `u ≤ M` on `Ω_N ∩ {|z| ≤ s_j}`, `0 ≤ M`, then `u ≤ M(1 - c₁/(2L(s_j)))` on `Ω_N ∩ {|z| ≤ s_{j-1}}`.
@@ -64,13 +66,14 @@ theorem theorem2_1 (hΛ : IsUniformlyDense Λ) (h0 : (0 : ℂ) ∉ Λ) (hφ : Is
 ```
 `harmonicMeasure_eq_zero_or_pos` with `isOpen_champagne`, `isPreconnected_champagne` (radii `≤ c`), `isDirichletDomain_champagne`; the two previous theorems. `a ≠ 0` for `a ∈ Λ`, so `|a| ∈ (0,1)`.
 ```lean
-theorem akeroyd_question (hΛ : IsUniformlyDense Λ) (h0 : (0 : ℂ) ∉ Λ) {γ : ℝ} (hγ : 0 < γ) :
+theorem akeroyd_question (hΛ : IsUniformlyDense Λ) {γ : ℝ} (hγ : 0 < γ) :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ c ∈ Ioo 0 c₀, ∀ φ : ℝ → ℝ, (∀ t, φ t = c * (1 - t) ^ γ) →
-      (Λ.PairwiseDisjoint fun a ↦ pdisk a (φ ‖a‖)) ∧ 0 ∈ radialChampagne Λ φ ∧
+      (Λ.PairwiseDisjoint fun a ↦ pdisk a (φ ‖a‖)) ∧
+      ((0 : ℂ) ∉ Λ → 0 ∈ radialChampagne Λ φ) ∧
       (Summable fun a : Λ ↦ 2 * Real.pi *
         (φ ‖(a : ℂ)‖ * (1 - ‖(a : ℂ)‖ ^ 2) / (1 - φ ‖(a : ℂ)‖ ^ 2 * ‖(a : ℂ)‖ ^ 2))) ∧
       ∀ z ∈ radialChampagne Λ φ,
         (harmonicMeasure (radialChampagne Λ φ) z).real (sphere (0 : ℂ) 1) = 0
 ```
-`c₀ ≤ min(δ/2, m, 1/2)`, `m = inf|a| > 0`. Disjoint: `ρ(a,b) ≤ 2c < δ` otherwise (`rho_le_add`). `0 ∈ Ω`: `ρ(a,0) = |a| ≥ m > c ≥ φ(|a|)`. Lengths: the term is `≤ C(1-|a|)^{1+γ}`; the block
+`c₀ ≤ min(δ/2, m, 1/2)`, `m = inf {|a| : a ∈ Λ, a ≠ 0} > 0`; the necessity lemma applies also if `0 ∈ Λ` (`φ 0 = c`). Disjoint: `ρ(a,b) ≤ 2c < δ` otherwise (`rho_le_add`). `0 ∈ Ω`: `ρ(a,0) = |a| ≥ m > c ≥ φ(|a|)`. Lengths: the term is `≤ C(1-|a|)^{1+γ}`; the block
 `2^{-j-1} < 1-|a| ≤ 2^{-j}` has `≤ C2^{j+1}` points, total `≤ C2^{-jγ}`. Harmonic measure zero: `L(t) = log 1/c + γ log 1/(1-t)`, `L(1-2^{-j}) = log 1/c + γ j log 2`, harmonic series diverges.

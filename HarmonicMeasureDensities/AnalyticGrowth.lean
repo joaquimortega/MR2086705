@@ -44,9 +44,9 @@ theorem exists_smoothing (hΛ : IsSeparatedSeq Λ) {f : ℂ → ℂ} (hf : HasZe
           ∑ a ∈ F, (1 - rho a z ^ 2) * (1 - Real.log (1 / (1 - rho a z ^ 2)) / Y) / Y := sorry
 
 /-- **Lemma 4.1** (p. 913), from Theorem A. The quotient estimate
-`|f| / |g| ≃ (ρ(z, Λ) / ρ(z, Σ)) (1 - |z|²)^{-α}` is written without denominators. (The paper
-assumes `α > 0`, which is not needed.) -/
-theorem lemma4_1 (hA : TheoremA) (hΛ : IsUniformlyDense Λ)
+`|f| / |g| ≃ (ρ(z, Λ) / ρ(z, Σ)) (1 - |z|²)^{-α}` is written without denominators. The paper
+assumes `α > 0`, which is not needed, and `Λ` uniformly dense, which follows from `D⁻(Λ) > α`. -/
+theorem lemma4_1 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
     (h : ENNReal.ofReal α < lowerDensity Λ) {f : ℂ → ℂ} (hf : HasZeroSet f Λ) :
     ∃ (g : ℂ → ℂ) (S : Set ℂ), HasZeroSet g S ∧ IsUniformlyDense S ∧
       ∃ c C : ℝ, 0 < c ∧ ∀ z ∈ 𝔻,

@@ -52,9 +52,11 @@ theorem exists_harmonicMeasure_pos (hΛ : IsSeparatedSeq Λ) (h0 : (0 : ℂ) ∉
     ∃ z ∈ radialChampagne Λ φ,
       0 < (harmonicMeasure (radialChampagne Λ φ) z).real (sphere (0 : ℂ) 1) := sorry
 
-/-- Necessity: if the integral diverges, `ω(z, ∂𝔻, Ω) = 0` for all `z`. -/
-theorem harmonicMeasure_eq_zero_of_not_integrableOn (hΛ : IsUniformlyDense Λ) (h0 : (0 : ℂ) ∉ Λ)
+/-- Necessity: if the integral diverges, `ω(z, ∂𝔻, Ω) = 0` for all `z`. The hypothesis
+`h0` is empty if `0 ∉ Λ`. -/
+theorem harmonicMeasure_eq_zero_of_not_integrableOn (hΛ : IsUniformlyDense Λ)
     (hφ : IsRadiusFunction φ)
+    (h0 : (0 : ℂ) ∈ Λ → φ 0 < 1 ∧ ∀ t ∈ Ioo (0 : ℝ) 1, φ t ≤ φ 0)
     (hI : ¬ IntegrableOn (fun t ↦ 1 / ((1 - t) * Real.log (1 / φ t))) (Ioo 0 1)) :
     ∀ z ∈ radialChampagne Λ φ,
       (harmonicMeasure (radialChampagne Λ φ) z).real (sphere (0 : ℂ) 1) = 0 := sorry
@@ -67,13 +69,14 @@ theorem theorem2_1 (hΛ : IsUniformlyDense Λ) (h0 : (0 : ℂ) ∉ Λ) (hφ : Is
     0 < (harmonicMeasure (radialChampagne Λ φ) z).real (sphere (0 : ℂ) 1) ↔
       IntegrableOn (fun t ↦ 1 / ((1 - t) * Real.log (1 / φ t))) (Ioo 0 1) := sorry
 
-/-- **The question of Akeroyd** (p. 906). For every uniformly dense `Λ` with `0 ∉ Λ` and every
-`γ > 0`, the radii `r_a = c (1 - |a|)^γ` with `c` small give disjoint bubbles whose boundaries have
-finite total length, while the exterior boundary has harmonic measure zero. The number
+/-- **The question of Akeroyd** (p. 906). For every uniformly dense `Λ` and every `γ > 0`, the
+radii `r_a = c (1 - |a|)^γ` with `c` small give disjoint bubbles whose boundaries have finite total
+length, while the exterior boundary has harmonic measure zero. The number
 `r (1 - |a|²) / (1 - r² |a|²)` is the Euclidean radius of `D(a, r)` (`HMD.pdisk_eq_closedBall`). -/
-theorem akeroyd_question (hΛ : IsUniformlyDense Λ) (h0 : (0 : ℂ) ∉ Λ) {γ : ℝ} (hγ : 0 < γ) :
+theorem akeroyd_question (hΛ : IsUniformlyDense Λ) {γ : ℝ} (hγ : 0 < γ) :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ c ∈ Ioo 0 c₀, ∀ φ : ℝ → ℝ, (∀ t, φ t = c * (1 - t) ^ γ) →
-      (Λ.PairwiseDisjoint fun a ↦ pdisk a (φ ‖a‖)) ∧ 0 ∈ radialChampagne Λ φ ∧
+      (Λ.PairwiseDisjoint fun a ↦ pdisk a (φ ‖a‖)) ∧
+      ((0 : ℂ) ∉ Λ → 0 ∈ radialChampagne Λ φ) ∧
       (Summable fun a : Λ ↦ 2 * Real.pi *
         (φ ‖(a : ℂ)‖ * (1 - ‖(a : ℂ)‖ ^ 2) / (1 - φ ‖(a : ℂ)‖ ^ 2 * ‖(a : ℂ)‖ ^ 2))) ∧
       ∀ z ∈ radialChampagne Λ φ,

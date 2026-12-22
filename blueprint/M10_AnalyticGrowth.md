@@ -21,16 +21,17 @@ theorem exists_smoothing (hΛ : IsSeparatedSeq Λ) {f : ℂ → ℂ} (hf : HasZe
         (1 - ‖z‖ ^ 2) ^ 2 / 4 * Laplacian.laplacian v z =
           ∑ a ∈ F, (1 - rho a z ^ 2) * (1 - Real.log (1 / (1 - rho a z ^ 2)) / Y) / Y
 ```
-`v(z) = log|f(z)| + ∑_{a∈Λ} q(ρ(a,z)²)` off `Λ`, extended continuously. The sum is locally finite.
+`v(z) = log|f(z)| + ∑_{a∈Λ} q(ρ(a,z)²)` for `z ∉ Λ`, and for `a ∈ Λ` `v(a) = log(|f'(a)|(1-|a|²)) + k(0) + ∑_{b≠a} q(ρ(b,a)²)`.
+The sum is locally finite. Here `k(t) = ½log T - ½∫_t^T (2y/Y - y²/Y²) ds/s`, with the integrand redefined at `s = 0` as `2/Y` (not the junk value `0`). `x ↦ (max x 0)²` is `C¹`: separate lemma.
 * Near `z₀ ∉ Λ`: `log|f|` is harmonic, the terms are `C²`. Near `z₀ = a ∈ Λ`: `f(z) = mob a z · f₁(z)`, `f₁(a) ≠ 0` (simple zero; `dslope`), so
   `v = log|f₁| + k(ρ(a,z)²) + ∑_{b≠a} q(ρ(b,z)²)`, which is `C²` (with the extension of `k`) and defines `v(a)`.
 * Laplacian. For `F` of class `C²` and `F̃(w) = F(|w|²)`: `ΔF̃ = 4(tF')'` at `t = |w|²`. By the chain rule for the holomorphic map `mob a`: `Δ(F̃∘mob a)(z) = |mob a '(z)|²(ΔF̃)(mob a z)` and
   `|mob a'(z)| = (1-ρ(a,z)²)/(1-|z|²)`. For `F = q`, off `0`: `4(tq')' = 4(tk')'`. So `(1-|z|²)²/4 · Δ(q(ρ(a,·)²)) = (1-t)²(tk')' = (1-t)(1-y(t)/Y)₊/Y`, `t = ρ(a,z)²`; the same for `k` near `a`.
 * Bounds. `|f| = e^{v}·e^{-∑q}` off `Λ`. For fixed `z` at most `N` points have `ρ(a,z)² < T` (`exists_sum_sq_le`: each gives `(1-ρ²)² ≥ e^{-2Y}`), at most one has `ρ < δ/2`; for the others
-  `q(ρ²) ≤ ½log(4/δ²)`. If `a` is the nearest point, `ρ(a,z) = rhoSet`, and `-log ρ + ½log T·… ≥ q(ρ²) ≥ -log ρ - C`: from `½log(T/t) - q(t) = ½∫_t^T(1-(1-y/Y)²)ds/s ≤ ½∫_0^T (2y/Y) ds/s < ∞`.
+  `q(ρ²) ≤ ½log(4/δ²)`. If `a` is the nearest point, `ρ(a,z) = rhoSet`, and `-log ρ ≥ q(ρ²) ≥ -log ρ - C`: from `½log(T/t) - q(t) = ½∫_t^T(1-(1-y/Y)²)ds/s ≤ ½∫_0^T (2y/Y) ds/s < ∞`.
   So `|∑q + log rhoSet| ≤ C`. If no point has `ρ² < T`, then `∑q = 0` and `√T ≤ rhoSet ≤ 1`. At `z ∈ Λ` both sides are `0`.
 ```lean
-theorem lemma4_1 (hA : TheoremA) (hΛ : IsUniformlyDense Λ)
+theorem lemma4_1 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
     (h : ENNReal.ofReal α < lowerDensity Λ) {f : ℂ → ℂ} (hf : HasZeroSet f Λ) :
     ∃ (g : ℂ → ℂ) (S : Set ℂ), HasZeroSet g S ∧ IsUniformlyDense S ∧
       ∃ c C : ℝ, 0 < c ∧ ∀ z ∈ 𝔻,
@@ -38,7 +39,7 @@ theorem lemma4_1 (hA : TheoremA) (hΛ : IsUniformlyDense Λ)
         ‖f z‖ * rhoSet z S ≤ C * (‖g z‖ * rhoSet z Λ * (1 - ‖z‖ ^ 2) ^ (-α))
 ```
 `p(z) = log 1/(1-|z|²)`, `(1-|z|²)²/4·Δp = 1`. Let `m_Y(z) = ∑_a (1-ρ²)(1-y_a/Y)₊/Y`, `y_a = log 1/(1-ρ(a,z)²)`. With `N(y) = ∑_{y_a<y}(1-ρ(a,z)²)`: `(1-y_a/Y)₊ = Y⁻¹∫_0^Y 1_{y_a<y}dy`, so
-`m_Y = Y⁻²∫_0^Y N(y)dy`. Let `α < α' `, `ofReal α' < D⁻`, `LowerSum Λ α' C`. `y_a < y` iff `ρ² < 1-e^{-y}`; with `R² = 1-e^{-y}`, `log 1/(1-R) ≥ y - 0`: `1-R ≤ 1-R² = e^{-y}`; and
+`m_Y = Y⁻²∫_0^Y N(y)dy`. Choose `α' > max(α, 0)`, `ofReal α' < D⁻`, `LowerSum Λ α' C`. `y_a < y` iff `ρ² < 1-e^{-y}`; with `R² = 1-e^{-y}`, `log 1/(1-R) ≥ y`: `1-R ≤ 1-R² = e^{-y}`; and
 `1-ρ² = 2(1-ρ) - (1-ρ)²`, `∑(1-ρ)² ≤ C`. So `N(y) ≥ 2α'y - C'` and `m_Y ≥ α' - C'/Y`. (Lower bound by finite sums: no measure theory beyond the integral of a finite sum of indicators.)
 Fix `Y` with `m_Y ≥ (α+α')/2`. Upper bound `m_Y ≤ N(Y)/Y ≤ C(Y)`. `Ψ = v - αp` is `C²` and `(1-|z|²)²/4·ΔΨ = m_Y - α ∈ [(α'-α)/2, C+|α|]`. Theorem A gives `g`, `S = Z(g)`, `|g| ≍ ρ(z,S)e^{v}(1-|z|²)^{α}`,
 and `|f| ≍ ρ(z,Λ)e^{v}`. Multiply.

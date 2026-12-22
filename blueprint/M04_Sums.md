@@ -10,6 +10,18 @@ structure SepFinset (δ : ℝ) (F : Finset ℂ) : Prop where
 
 theorem SepFinset.mono {δ : ℝ} {F F' : Finset ℂ} (h : SepFinset δ F) (hF : F' ⊆ F) :
     SepFinset δ F'
+
+structure SepBy (δ : ℝ) (Λ : Set ℂ) : Prop where
+  /-- The points lie in the disk. -/
+  subset : Λ ⊆ 𝔻
+  /-- The points are `δ`-separated. -/
+  separated : ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → δ ≤ rho a b
+
+theorem SepBy.isSeparatedSeq {δ : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (h : SepBy δ Λ) :
+    IsSeparatedSeq Λ
+
+theorem IsSeparatedSeq.exists_sepBy {Λ : Set ℂ} (h : IsSeparatedSeq Λ) :
+    ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ SepBy δ Λ
 ```
 ```lean
 theorem exists_sum_le_lintegral {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :

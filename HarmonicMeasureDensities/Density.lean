@@ -34,18 +34,6 @@ def LowerSum (Λ : Set ℂ) (α C : ℝ) : Prop :=
   ∀ z ∈ 𝔻, ∀ R ∈ Ico (0 : ℝ) 1, ∃ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ rho a z < R) ∧
     α * Real.log (1 / (1 - R)) - C ≤ ∑ a ∈ F, (1 - rho a z)
 
-/-- `Λ ⊆ 𝔻` with mutual pseudohyperbolic distances at least `δ`. -/
-structure SepBy (δ : ℝ) (Λ : Set ℂ) : Prop where
-  /-- The points lie in the disk. -/
-  subset : Λ ⊆ 𝔻
-  /-- The points are `δ`-separated. -/
-  separated : ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → δ ≤ rho a b
-
-theorem SepBy.isSeparatedSeq (hδ : 0 < δ) (h : SepBy δ Λ) : IsSeparatedSeq Λ := sorry
-
-theorem IsSeparatedSeq.exists_sepBy (h : IsSeparatedSeq Λ) :
-    ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ SepBy δ Λ := sorry
-
 /-! ## Invariance under Möbius maps -/
 
 theorem SepBy.mob (h : SepBy δ Λ) {b : ℂ} (hb : b ∈ 𝔻) : SepBy δ (mob b '' Λ) := sorry
@@ -57,6 +45,10 @@ theorem LowerSum.mob (h : LowerSum Λ α C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb
     LowerSum (mob b '' Λ) α C₀ := sorry
 
 /-! ## From the densities to the sums -/
+
+/-- Separation alone gives an upper sum, with a constant that depends only on `δ`. -/
+theorem exists_upperSum_of_sepBy (hδ : 0 < δ) (hδ1 : δ < 1) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ C C := sorry
 
 theorem exists_upperSum (hΛ : IsSeparatedSeq Λ)
     (h : upperDensity Λ < ENNReal.ofReal β) : ∃ C : ℝ, 0 ≤ C ∧ UpperSum Λ β C := sorry

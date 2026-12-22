@@ -26,10 +26,9 @@ namespace HMD
 variable {α β δ C₀ ε : ℝ}
 
 /-- First part (`D⁻ ≤ D_h⁻`): `ω(0, ∂𝔻, Ω(Λ; 0, r)) ≤ e^{-(α - ε)}`, uniformly in `Λ`. -/
-theorem exists_harmonicMeasure_le (hδ : 0 < δ) (hδ1 : δ < 1) (hα : 0 ≤ α) (hβ : 0 ≤ β)
-    (hC₀ : 0 ≤ C₀) (hε : 0 < ε) :
+theorem exists_harmonicMeasure_le (hδ : 0 < δ) (hδ1 : δ < 1) (hα : 0 ≤ α) (hC₀ : 0 ≤ C₀)
+    (hε : 0 < ε) :
     ∃ r₀ ∈ Ioo (1 / 2 : ℝ) 1, ∀ r ∈ Ioo r₀ 1, ∀ Λ : Set ℂ, SepBy δ Λ → LowerSum Λ α C₀ →
-      UpperSum Λ β C₀ →
       (harmonicMeasure (localChampagne Λ 0 r) 0).real (sphere (0 : ℂ) 1) ≤
         Real.exp (-(α - ε)) := sorry
 

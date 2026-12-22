@@ -10,17 +10,6 @@ def LowerSum (Λ : Set ℂ) (α C : ℝ) : Prop :=
   ∀ z ∈ 𝔻, ∀ R ∈ Ico (0 : ℝ) 1, ∃ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ rho a z < R) ∧
     α * Real.log (1 / (1 - R)) - C ≤ ∑ a ∈ F, (1 - rho a z)
 
-structure SepBy (δ : ℝ) (Λ : Set ℂ) : Prop where
-  /-- The points lie in the disk. -/
-  subset : Λ ⊆ 𝔻
-  /-- The points are `δ`-separated. -/
-  separated : ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → δ ≤ rho a b
-
-theorem SepBy.isSeparatedSeq (hδ : 0 < δ) (h : SepBy δ Λ) : IsSeparatedSeq Λ
-
-theorem IsSeparatedSeq.exists_sepBy (h : IsSeparatedSeq Λ) :
-    ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ SepBy δ Λ
-
 theorem SepBy.mob (h : SepBy δ Λ) {b : ℂ} (hb : b ∈ 𝔻) : SepBy δ (mob b '' Λ)
 
 theorem UpperSum.mob (h : UpperSum Λ β C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb : b ∈ 𝔻) :
@@ -30,6 +19,11 @@ theorem LowerSum.mob (h : LowerSum Λ α C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb
     LowerSum (mob b '' Λ) α C₀
 ```
 Invariance: `ρ(mob b a, z) = ρ(a, mob b z)` (`rho_mob_mob`, `mob_mob`); transport the finsets by the injective map `mob b`.
+```lean
+theorem exists_upperSum_of_sepBy (hδ : 0 < δ) (hδ1 : δ < 1) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ C C
+```
+`exists_sum_one_sub_norm_le` for `F.image (mob z)`, `s = R` (`rho_mob_mob`, `norm_mob`, `Finset.sum_image`).
 ```lean
 theorem exists_upperSum (hΛ : IsSeparatedSeq Λ)
     (h : upperDensity Λ < ENNReal.ofReal β) : ∃ C : ℝ, 0 ≤ C ∧ UpperSum Λ β C
@@ -48,7 +42,7 @@ theorem lowerDensity_le_upperDensity (Λ : Set ℂ) : lowerDensity Λ ≤ upperD
 ```lean
 theorem upperDensity_lt_top (hΛ : IsSeparatedSeq Λ) : upperDensity Λ < ∞
 ```
-`exists_sum_one_sub_norm_le` applied to `mob z '' {ρ(a,z) < r}` with `s = r`: quotient `≤ C(1+ℓ(r))/ℓ(r) ≤ 2C` for `r` close to 1.
+`exists_upperSum_of_sepBy`: quotient `≤ C(1+ℓ(r))/ℓ(r) ≤ 2C` for `r` close to 1.
 ```lean
 theorem lowerDensity_pos_iff (hΛ : IsSeparatedSeq Λ) :
     0 < lowerDensity Λ ↔ IsUniformlyDense Λ

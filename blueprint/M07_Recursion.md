@@ -8,13 +8,13 @@ Facts: (F1) on `closure Ω`, `ρ(a,z) ≥ e^{-A}`, so `G_a(z) ≤ A`, for `a ∈
 (F4) A boundary point of `Ω ∩ ball 0 s_j` is either in `closure Ω`, `|z| = s_j`, or in `∂Ω`, `|z| ≤ s_j < 1` — there `u = 0` and `ρ(a,z) = e^{-A}` for some `a ∈ S`. (For `j = n` as well: `r < 1`.)
 
 ```lean
-theorem exists_harmonicMeasure_le (hδ : 0 < δ) (hδ1 : δ < 1) (hα : 0 ≤ α) (hβ : 0 ≤ β)
-    (hC₀ : 0 ≤ C₀) (hε : 0 < ε) :
+theorem exists_harmonicMeasure_le (hδ : 0 < δ) (hδ1 : δ < 1) (hα : 0 ≤ α) (hC₀ : 0 ≤ C₀)
+    (hε : 0 < ε) :
     ∃ r₀ ∈ Ioo (1 / 2 : ℝ) 1, ∀ r ∈ Ioo r₀ 1, ∀ Λ : Set ℂ, SepBy δ Λ → LowerSum Λ α C₀ →
-      UpperSum Λ β C₀ →
       (harmonicMeasure (localChampagne Λ 0 r) 0).real (sphere (0 : ℂ) 1) ≤
         Real.exp (-(α - ε))
 ```
+Take `β`, and `C₀` for the upper sums, from `exists_upperSum_of_sepBy` (they depend only on `δ`; only a crude upper bound is needed here).
 If `α ≤ ε` the claim is `ω ≤ 1 ≤ e^{ε-α}`. Let `M_j = sup{u(z) : z ∈ closure Ω, |z| = s_j}` (or "a bound `M_j ≥ 0`"). `M_n ≤ 1`.
 Let `A_j = {a ∈ S | s_{j-1} < |a| ≤ s_j^-}`, `U_j = ∑_{A_j} G_a`. With `b = βx + C`:
 1. On `|z| = s_j`: `U_j(z) ≤ C`. (`1-|a| ≥ 2(1-|z|)`, so `ρ ≥ 1/3 ≥ δ₀`; `exists_sum_green_le` with `s = s_j^- ≤ |z|`: `log⁺ = 0`.)
