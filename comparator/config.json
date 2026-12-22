@@ -1,0 +1,27 @@
+{
+  "challenge_module": "HMDChallenge",
+  "solution_module": "HMDSolution",
+  "theorem_names": [
+    "HMD.existsUnique_isHarmonicMeasure",
+    "HMD.isDirichletDomain_champagne",
+    "HMD.harmonicOnNhd_harmonicMeasure",
+    "HMD.harmonicMeasure_eq_zero_or_pos",
+    "HMD.harmonicMeasure_single_bubble",
+    "HMD.integrableOn_iff_summable",
+    "HMD.theorem2_1",
+    "HMD.akeroyd_question",
+    "HMD.lowerDensity_le_upperDensity",
+    "HMD.upperDensity_lt_top",
+    "HMD.lowerDensity_pos_iff",
+    "HMD.lemma5_1",
+    "HMD.eventually_harmonicMeasure_localChampagne_pos",
+    "HMD.theorem3_1",
+    "HMD.lemma4_1",
+    "HMD.lemma4_2"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

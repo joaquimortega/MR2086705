@@ -1,15 +1,7 @@
 # M06 RadialBubbles — Theorem 2.1
 Depends: M03, M04. Notation `L(t) = log 1/φ(t)`: nondecreasing on `(0,1)`, `L ≥ log 1/c > 0`. `s_j = 1 - K^{-j}`.
 
-```lean
-structure IsRadiusFunction (φ : ℝ → ℝ) : Prop where
-  /-- `φ` is nonincreasing. -/
-  antitoneOn : AntitoneOn φ (Ioo 0 1)
-  /-- `φ` is positive. -/
-  pos : ∀ t ∈ Ioo (0 : ℝ) 1, 0 < φ t
-  /-- `φ` is bounded by a constant less than `1`. -/
-  bound : ∃ c : ℝ, c < 1 ∧ ∀ t ∈ Ioo (0 : ℝ) 1, φ t ≤ c
-```
+`IsRadiusFunction` (the hypotheses on `φ`) is in `Defs.lean`.
 ```lean
 theorem integrableOn_iff_summable (hφ : IsRadiusFunction φ) {K : ℝ} (hK : 1 < K) :
     IntegrableOn (fun t ↦ 1 / ((1 - t) * Real.log (1 / φ t))) (Ioo 0 1) ↔

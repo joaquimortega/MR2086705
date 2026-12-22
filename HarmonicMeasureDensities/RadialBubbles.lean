@@ -24,17 +24,6 @@ namespace HMD
 
 variable {Λ : Set ℂ} {φ : ℝ → ℝ} {c : ℝ}
 
-/-- The hypotheses on `φ` in Section 2: nonincreasing on `(0, 1)`, positive, and bounded by a
-constant less than `1`. (The bound is required in the introduction, p. 906; without it the integral
-(2.1) may diverge at `0`, which has nothing to do with the exterior boundary.) -/
-structure IsRadiusFunction (φ : ℝ → ℝ) : Prop where
-  /-- `φ` is nonincreasing. -/
-  antitoneOn : AntitoneOn φ (Ioo 0 1)
-  /-- `φ` is positive. -/
-  pos : ∀ t ∈ Ioo (0 : ℝ) 1, 0 < φ t
-  /-- `φ` is bounded by a constant less than `1`. -/
-  bound : ∃ c : ℝ, c < 1 ∧ ∀ t ∈ Ioo (0 : ℝ) 1, φ t ≤ c
-
 /-- **Equivalence of (2.1) and (2.2)** (p. 908), for every `K > 1`. -/
 theorem integrableOn_iff_summable (hφ : IsRadiusFunction φ) {K : ℝ} (hK : 1 < K) :
     IntegrableOn (fun t ↦ 1 / ((1 - t) * Real.log (1 / φ t))) (Ioo 0 1) ↔

@@ -95,6 +95,17 @@ def champagne (Λ : Set ℂ) (r : ℂ → ℝ) : Set ℂ :=
 def radialChampagne (Λ : Set ℂ) (φ : ℝ → ℝ) : Set ℂ :=
   champagne Λ fun a ↦ φ ‖a‖
 
+/-- The hypotheses on `φ` in Section 2: nonincreasing on `(0, 1)`, positive, and bounded by a
+constant less than `1`. (The bound is required in the introduction, p. 906; without it the integral
+(2.1) may diverge at `0`, which has nothing to do with the exterior boundary.) -/
+structure IsRadiusFunction (φ : ℝ → ℝ) : Prop where
+  /-- `φ` is nonincreasing. -/
+  antitoneOn : AntitoneOn φ (Ioo 0 1)
+  /-- `φ` is positive. -/
+  pos : ∀ t ∈ Ioo (0 : ℝ) 1, 0 < φ t
+  /-- `φ` is bounded by a constant less than `1`. -/
+  bound : ∃ c : ℝ, c < 1 ∧ ∀ t ∈ Ioo (0 : ℝ) 1, φ t ≤ c
+
 /-- The finitely connected domain `Ω(Λ; z, r) = 𝔻 \ ⋃_{1/2 < ρ(a, z) < r} D(a, 1 - r)` of
 Section 3. -/
 def localChampagne (Λ : Set ℂ) (z : ℂ) (r : ℝ) : Set ℂ :=
