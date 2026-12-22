@@ -57,6 +57,7 @@ def files_at_ref():
 # Coordinator-approved removals/changes of non-main helper statements found false during
 # implementation (each recorded in NOTEBOOK.md, implementation log).
 APPROVED: dict[str, str] = {
+    "SepBy.image_mob": "moved to Sums.lean, same statement with its variables bound",
 }
 
 # Statements of the whole target tree, to recognise a declaration moved to another file (for
