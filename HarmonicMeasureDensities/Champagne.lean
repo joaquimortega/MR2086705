@@ -25,7 +25,7 @@ namespace HMD
 
 variable {Λ S : Set ℂ} {r : ℂ → ℝ} {a z : ℂ} {c ε : ℝ}
 
-theorem mem_champagne (hΛ : Λ ⊆ 𝔻) :
+theorem mem_champagne :
     z ∈ champagne Λ r ↔ z ∈ 𝔻 ∧ ∀ a ∈ Λ, r a < rho a z := sorry
 
 theorem isBounded_champagne (Λ : Set ℂ) (r : ℂ → ℝ) :
@@ -38,7 +38,7 @@ theorem isOpen_champagne (hΛ : IsSeparatedSeq Λ) (hc : c < 1) (hr : ∀ a ∈ 
     IsOpen (champagne Λ r) := sorry
 
 /-- In the closure of a champagne domain the distance to a centre is at least the radius. -/
-theorem le_rho_of_mem_closure (hΛ : Λ ⊆ 𝔻) (hr : ∀ a ∈ Λ, r a < 1) (ha : a ∈ Λ)
+theorem le_rho_of_mem_closure (hΛ : Λ ⊆ 𝔻) (ha : a ∈ Λ)
     (hz : z ∈ closure (champagne Λ r)) : r a ≤ rho a z := sorry
 
 /-- A boundary point is on the unit circle or on the boundary of a bubble. -/
@@ -87,7 +87,7 @@ theorem one_sub_harmonicMeasure_champagne_le (hΛ : IsSeparatedSeq Λ) (hc : c <
 /-- **Conformal invariance** (used on p. 916 and later): the centre of `Ω(Λ; z, r)` can be moved
 to `0`. -/
 theorem harmonicMeasure_localChampagne_mob (hΛ : IsSeparatedSeq Λ) (hz : z ∈ 𝔻) {t : ℝ}
-    (ht : 1 / 2 ≤ t) (ht1 : t < 1) :
+    (ht1 : t < 1) :
     (harmonicMeasure (localChampagne Λ z t) z).real (sphere (0 : ℂ) 1) =
       (harmonicMeasure (localChampagne (mob z '' Λ) 0 t) 0).real (sphere (0 : ℂ) 1) := sorry
 

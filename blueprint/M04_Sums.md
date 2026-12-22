@@ -2,15 +2,6 @@
 Depends: M01. Invariant measure: `dν = dm/(1-|w|²)²`.
 
 ```lean
-structure SepFinset (δ : ℝ) (F : Finset ℂ) : Prop where
-  /-- The points lie in the disk. -/
-  subset : ∀ a ∈ F, a ∈ 𝔻
-  /-- The points are `δ`-separated. -/
-  separated : ∀ a ∈ F, ∀ b ∈ F, a ≠ b → δ ≤ rho a b
-
-theorem SepFinset.mono {δ : ℝ} {F F' : Finset ℂ} (h : SepFinset δ F) (hF : F' ⊆ F) :
-    SepFinset δ F'
-
 structure SepBy (δ : ℝ) (Λ : Set ℂ) : Prop where
   /-- The points lie in the disk. -/
   subset : Λ ⊆ 𝔻
@@ -20,12 +11,14 @@ structure SepBy (δ : ℝ) (Λ : Set ℂ) : Prop where
 theorem SepBy.isSeparatedSeq {δ : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (h : SepBy δ Λ) :
     IsSeparatedSeq Λ
 
+theorem SepBy.mono {δ : ℝ} {Λ Λ' : Set ℂ} (h : SepBy δ Λ) (h' : Λ' ⊆ Λ) : SepBy δ Λ'
+
 theorem IsSeparatedSeq.exists_sepBy {Λ : Set ℂ} (h : IsSeparatedSeq Λ) :
     ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ SepBy δ Λ
 ```
 ```lean
 theorem exists_sum_le_lintegral {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
-    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepFinset δ F → ∀ s ∈ Ico (0 : ℝ) 1,
+    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ s ∈ Ico (0 : ℝ) 1,
       (∀ a ∈ F, ‖a‖ ≤ s) → ∀ f : ℂ → ℝ≥0∞, Measurable f → ∀ A : ℝ≥0∞,
       (∀ a ∈ F, ∀ w ∈ 𝔻, rho a w < δ / 2 → f a ≤ A * f w) →
       ∑ a ∈ F, f a ≤ ENNReal.ofReal C * A *
@@ -42,11 +35,10 @@ theorem exists_integral_rpow_le :
       ENNReal.ofReal (C * (1 - x) ^ (-(1 / 2) : ℝ))
 ```
 For `x ≤ 1/2` the integrand is `≤ 2^{3/2}`. For `x ≥ 1/2`: `|1-xe^{iθ}|² = (1-x)² + 4x sin²(θ/2) ≥ (1-x)² + 2θ²/π²` on `|θ| ≤ π` (`Real.mul_le_sin`), hence
-`|1-xe^{iθ}| ≥ (1-x+|θ|)/4`, and `∫_{-π}^{π} ((u+|θ|)/4)^{-3/2} dθ ≤ 2·8·2u^{-1/2}`. (The bound `(u+|θ|)/4` is also true for `x ≤ 1/2`, so no case distinction is needed:
-`|1-xe^{iθ}| ≥ 1/2 ≥ (1+π)/... ` choose the constant that is convenient.)
+`|1-xe^{iθ}| ≥ (1-x+|θ|)/4`, and `∫_{-π}^{π} ((u+|θ|)/4)^{-3/2} dθ ≤ 2·8·2u^{-1/2}`. Uniformly in `x`: `|1-xe^{iθ}| ≥ (u+|θ|)/8`, `u = 1-x` (for `x ≤ 1/2`, `|1-xe^{iθ}| ≥ u ≥ 1/2` and `(u+π)/8 ≤ u`).
 ```lean
 theorem exists_sum_rpow_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
-    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepFinset δ F → ∀ s ∈ Ico (0 : ℝ) 1,
+    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ s ∈ Ico (0 : ℝ) 1,
       (∀ a ∈ F, ‖a‖ ≤ s) → ∀ z ∈ 𝔻,
       ∑ a ∈ F, (1 - rho a z ^ 2) ^ (3 / 4 : ℝ) ≤ C * ((1 - ‖z‖) / (1 - s)) ^ (1 / 4 : ℝ)
 ```
@@ -57,23 +49,23 @@ Then in polar coordinates, with `t = 1-|z|`, `h = (1-s)/4`:
 by the angular lemma with `x|z|` (rotate `θ`; `Complex.lintegral_comp_polarCoord_symm` or the version for `ball`). As `1-x|z| ≥ t`, this is `≤ C t^{1/4} ∫_0^{1-h}(1-x)^{-5/4}dx ≤ 4C t^{1/4}h^{-1/4}`.
 ```lean
 theorem exists_sum_sq_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
-    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepFinset δ F → ∀ z ∈ 𝔻,
+    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ z ∈ 𝔻,
       ∑ a ∈ F, (1 - rho a z ^ 2) ^ 2 ≤ C
 ```
-Let `F' = mob z '' F` (separated by `rho_mob_mob`), so it is enough to bound `∑_{b∈F'} (1-|b|²)²`. Comparison with `f(w) = (1-|w|²)²`, `s = max |b|`: `∫_𝔻 1 dm = π`.
+Let `F' = mob z '' F` (separated by `rho_mob_mob`), so it is enough to bound `∑_{b∈F'} (1-|b|²)²`. Comparison with `f(w) = (1-|w|²)²`, `s = max |b|` (`F ≠ ∅`): `∫_𝔻 1 dm = π`.
 ```lean
 theorem exists_sum_one_sub_norm_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
-    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepFinset δ F → ∀ s ∈ Ico (0 : ℝ) 1,
+    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ s ∈ Ico (0 : ℝ) 1,
       (∀ a ∈ F, ‖a‖ ≤ s) → ∑ a ∈ F, (1 - ‖a‖) ≤ C * (1 + Real.log (1 / (1 - s)))
 
 theorem exists_card_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
-    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepFinset δ F → ∀ s ∈ Ico (0 : ℝ) 1,
+    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ s ∈ Ico (0 : ℝ) 1,
       (∀ a ∈ F, ‖a‖ ≤ s) → (F.card : ℝ) ≤ C / (1 - s)
 ```
 `f(w) = 1-|w|²`: `∫_{|w|<1-h} dm/(1-|w|²) ≤ 2π∫_0^{1-h} dx/(1-x) = 2π log(1/h)`, `h = (1-s)/4`. `f = 1`: `∫_{|w|<1-h} dm/(1-|w|²)² ≤ 2π∫_0^{1-h}dx/(1-x)² ≤ 2π/h`.
 ```lean
 theorem exists_sum_tail_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
-    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepFinset δ F → ∀ s ∈ Ico (0 : ℝ) 1,
+    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ s ∈ Ico (0 : ℝ) 1,
       (∀ a ∈ F, ‖a‖ ≤ s) → ∀ z ∈ 𝔻, ∀ R ∈ Icc (0 : ℝ) 1, 1 - R ≤ (1 - s) / (1 - ‖z‖) →
       (∀ a ∈ F, R ≤ rho a z) → ∑ a ∈ F, (1 - rho a z ^ 2) ≤ C
 ```

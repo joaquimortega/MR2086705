@@ -1,5 +1,5 @@
 # M02 HarmonicMeasure — harmonic measure of a bounded Dirichlet domain
-Depends: M00; Tau Ceti `Perron/Basic` (`SubharmonicOn.le_of_le_frontier`), `Harnack/Convergence`, `Harnack/StrongPrinciple`; Mathlib `RealRMK`.
+Depends: M00; Tau Ceti `Perron/Basic` (`SubharmonicOn.le_of_le_frontier`), `Harnack/Convergence`, `Laplacian/StrongMaximumPrinciple`; Mathlib `RealRMK`.
 
 ```lean
 theorem le_of_le_frontier (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω) (hu : HarmonicOnNhd u Ω)

@@ -23,6 +23,13 @@ namespace HMD
 
 variable {Λ : Set ℂ}
 
+/-- If the harmonic measure is positive, `logInvHarmonicMeasure` is the real number
+`log (1 / ω(z, ∂𝔻, Ω(Λ; z, r)))`. -/
+theorem logInvHarmonicMeasure_eq {z : ℂ} {r : ℝ}
+    (h : 0 < (harmonicMeasure (localChampagne Λ z r) z).real (sphere (0 : ℂ) 1)) :
+    logInvHarmonicMeasure Λ z r = ENNReal.ofReal
+      (Real.log (1 / (harmonicMeasure (localChampagne Λ z r) z).real (sphere (0 : ℂ) 1))) := sorry
+
 /-- The harmonic measure in the definition of `D_h^±` is positive for `r` close to `1`, uniformly
 in the centre. -/
 theorem eventually_harmonicMeasure_localChampagne_pos (hΛ : IsSeparatedSeq Λ) :

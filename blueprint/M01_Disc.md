@@ -108,7 +108,7 @@ theorem continuousOn_green (ha : a ∈ 𝔻) :
 theorem one_sub_rho_le_green (ha : a ∈ 𝔻) (hz : z ∈ 𝔻) (h : a ≠ z) :
     1 - rho a z ≤ green a z
 
-theorem green_le (ha : a ∈ 𝔻) (hz : z ∈ 𝔻) (h : a ≠ z) :
+theorem green_le (ha : a ∈ 𝔻) (hz : z ∈ 𝔻) :
     green a z ≤ (1 - rho a z) + (1 - rho a z) ^ 2 / rho a z
 
 theorem green_le_of_le_rho (ha : a ∈ 𝔻) (hz : z ∈ 𝔻) (hs : 0 < s) (h : s ≤ rho a z) :

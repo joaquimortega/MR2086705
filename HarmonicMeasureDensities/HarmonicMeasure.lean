@@ -7,7 +7,8 @@ module
 
 public import HarmonicMeasureDensities.Defs
 public import TauCeti.Analysis.PDE.Perron.Basic
-public import TauCeti.Analysis.PDE.Harnack.StrongPrinciple
+public import TauCeti.Analysis.PDE.Harnack.Convergence
+public import TauCeti.Analysis.InnerProductSpace.Laplacian.StrongMaximumPrinciple
 
 /-!
 # Harmonic measure of a bounded Dirichlet domain (p. 907)

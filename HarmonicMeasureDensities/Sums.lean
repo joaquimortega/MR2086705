@@ -21,16 +21,6 @@ open scoped ENNReal Topology ComplexConjugate
 
 namespace HMD
 
-/-- A finite subset of the disk with mutual pseudohyperbolic distances at least `δ`. -/
-structure SepFinset (δ : ℝ) (F : Finset ℂ) : Prop where
-  /-- The points lie in the disk. -/
-  subset : ∀ a ∈ F, a ∈ 𝔻
-  /-- The points are `δ`-separated. -/
-  separated : ∀ a ∈ F, ∀ b ∈ F, a ≠ b → δ ≤ rho a b
-
-theorem SepFinset.mono {δ : ℝ} {F F' : Finset ℂ} (h : SepFinset δ F) (hF : F' ⊆ F) :
-    SepFinset δ F' := sorry
-
 /-- `Λ ⊆ 𝔻` with mutual pseudohyperbolic distances at least `δ`. -/
 structure SepBy (δ : ℝ) (Λ : Set ℂ) : Prop where
   /-- The points lie in the disk. -/
@@ -41,12 +31,14 @@ structure SepBy (δ : ℝ) (Λ : Set ℂ) : Prop where
 theorem SepBy.isSeparatedSeq {δ : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (h : SepBy δ Λ) :
     IsSeparatedSeq Λ := sorry
 
+theorem SepBy.mono {δ : ℝ} {Λ Λ' : Set ℂ} (h : SepBy δ Λ) (h' : Λ' ⊆ Λ) : SepBy δ Λ' := sorry
+
 theorem IsSeparatedSeq.exists_sepBy {Λ : Set ℂ} (h : IsSeparatedSeq Λ) :
     ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ SepBy δ Λ := sorry
 
 /-- Comparison of a sum over separated points with an integral. -/
 theorem exists_sum_le_lintegral {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
-    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepFinset δ F → ∀ s ∈ Ico (0 : ℝ) 1,
+    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ s ∈ Ico (0 : ℝ) 1,
       (∀ a ∈ F, ‖a‖ ≤ s) → ∀ f : ℂ → ℝ≥0∞, Measurable f → ∀ A : ℝ≥0∞,
       (∀ a ∈ F, ∀ w ∈ 𝔻, rho a w < δ / 2 → f a ≤ A * f w) →
       ∑ a ∈ F, f a ≤ ENNReal.ofReal C * A *
@@ -63,29 +55,29 @@ theorem exists_integral_rpow_le :
 /-- The main estimate: for `|a| ≤ s`,
 `∑ (1 - ρ(a, z)²)^{3/4} ≲ ((1 - |z|) / (1 - s))^{1/4}`, for every `z ∈ 𝔻`. -/
 theorem exists_sum_rpow_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
-    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepFinset δ F → ∀ s ∈ Ico (0 : ℝ) 1,
+    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ s ∈ Ico (0 : ℝ) 1,
       (∀ a ∈ F, ‖a‖ ≤ s) → ∀ z ∈ 𝔻,
       ∑ a ∈ F, (1 - rho a z ^ 2) ^ (3 / 4 : ℝ) ≤ C * ((1 - ‖z‖) / (1 - s)) ^ (1 / 4 : ℝ) := sorry
 
 /-- `∑ (1 - ρ(a, z)²)² ≲ 1`, for every `z ∈ 𝔻`. -/
 theorem exists_sum_sq_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
-    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepFinset δ F → ∀ z ∈ 𝔻,
+    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ z ∈ 𝔻,
       ∑ a ∈ F, (1 - rho a z ^ 2) ^ 2 ≤ C := sorry
 
 /-- `∑_{|a| ≤ s} (1 - |a|) ≲ 1 + log (1 / (1 - s))`. -/
 theorem exists_sum_one_sub_norm_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
-    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepFinset δ F → ∀ s ∈ Ico (0 : ℝ) 1,
+    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ s ∈ Ico (0 : ℝ) 1,
       (∀ a ∈ F, ‖a‖ ≤ s) → ∑ a ∈ F, (1 - ‖a‖) ≤ C * (1 + Real.log (1 / (1 - s))) := sorry
 
 /-- A `δ`-separated set has at most `C / (1 - s)` points in the disk `|a| ≤ s`. -/
 theorem exists_card_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
-    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepFinset δ F → ∀ s ∈ Ico (0 : ℝ) 1,
+    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ s ∈ Ico (0 : ℝ) 1,
       (∀ a ∈ F, ‖a‖ ≤ s) → (F.card : ℝ) ≤ C / (1 - s) := sorry
 
 /-- The tail estimate: the points `a` with `|a| ≤ s` and `ρ(a, z) ≥ R` contribute a bounded amount
 to `∑ (1 - ρ(a, z)²)` as soon as `1 - R ≤ (1 - s) / (1 - |z|)`. -/
 theorem exists_sum_tail_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
-    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepFinset δ F → ∀ s ∈ Ico (0 : ℝ) 1,
+    ∃ C : ℝ, 0 < C ∧ ∀ F : Finset ℂ, SepBy δ (F : Set ℂ) → ∀ s ∈ Ico (0 : ℝ) 1,
       (∀ a ∈ F, ‖a‖ ≤ s) → ∀ z ∈ 𝔻, ∀ R ∈ Icc (0 : ℝ) 1, 1 - R ≤ (1 - s) / (1 - ‖z‖) →
       (∀ a ∈ F, R ≤ rho a z) → ∑ a ∈ F, (1 - rho a z ^ 2) ≤ C := sorry
 

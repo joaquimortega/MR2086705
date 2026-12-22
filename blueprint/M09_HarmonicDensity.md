@@ -1,8 +1,15 @@
 # M09 HarmonicDensity — Theorem 3.1
-Depends: M07, M08, M05, M03. Write `ω(Λ,z,r)` for the harmonic measure in the definition; `ω(Λ,z,r) = ω(mob z '' Λ, 0, r)` (`harmonicMeasure_localChampagne_mob`, `r ≥ 1/2`). `SepBy`, `UpperSum`, `LowerSum`
+Depends: M07, M08, M05, M03. Write `ω(Λ,z,r)` for the harmonic measure in the definition; `ω(Λ,z,r) = ω(mob z '' Λ, 0, r)` (`harmonicMeasure_localChampagne_mob`). `SepBy`, `UpperSum`, `LowerSum`
 pass to `mob z '' Λ` with the same constants. The centre condition is transported by `‖mob z a‖ = ρ(a,z)`, `green (mob z a) 0 = green a z`. When two constants `C` occur take the maximum
 (`LowerSum`, `UpperSum` are monotone in `C`). `D⁺ < ∞` (`upperDensity_lt_top`), `D⁻ ≤ D⁺`.
 
+```lean
+theorem logInvHarmonicMeasure_eq {z : ℂ} {r : ℝ}
+    (h : 0 < (harmonicMeasure (localChampagne Λ z r) z).real (sphere (0 : ℂ) 1)) :
+    logInvHarmonicMeasure Λ z r = ENNReal.ofReal
+      (Real.log (1 / (harmonicMeasure (localChampagne Λ z r) z).real (sphere (0 : ℂ) 1)))
+```
+`ENNReal.log` of `ofReal`, `EReal.toENNReal_coe`-type lemmas; the measure of the circle is finite (`harmonicMeasure` is `0` or a probability measure).
 ```lean
 theorem eventually_harmonicMeasure_localChampagne_pos (hΛ : IsSeparatedSeq Λ) :
     ∀ᶠ r in 𝓝[<] (1 : ℝ), ∀ z ∈ 𝔻,

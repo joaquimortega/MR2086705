@@ -2,7 +2,7 @@
 Depends: M01, M02; Tau Ceti `Perron/ExteriorCone`.
 
 ```lean
-theorem mem_champagne (hΛ : Λ ⊆ 𝔻) :
+theorem mem_champagne :
     z ∈ champagne Λ r ↔ z ∈ 𝔻 ∧ ∀ a ∈ Λ, r a < rho a z
 
 theorem isBounded_champagne (Λ : Set ℂ) (r : ℂ → ℝ) :
@@ -22,7 +22,7 @@ theorem isOpen_champagne (hΛ : IsSeparatedSeq Λ) (hc : c < 1) (hr : ∀ a ∈ 
 (`finite_inter_closedBall`). `Ω ∩ ball 0 s = ball 0 s \ (finite union of closed sets)` is open. (If `c < 0` all disks are empty.) Useful private lemma:
 `{a ∈ Λ | (pdisk a (r a) ∩ closedBall 0 s).Nonempty}` is finite.
 ```lean
-theorem le_rho_of_mem_closure (hΛ : Λ ⊆ 𝔻) (hr : ∀ a ∈ Λ, r a < 1) (ha : a ∈ Λ)
+theorem le_rho_of_mem_closure (hΛ : Λ ⊆ 𝔻) (ha : a ∈ Λ)
     (hz : z ∈ closure (champagne Λ r)) : r a ≤ rho a z
 ```
 `{w ∈ closedBall 0 1 | r a ≤ ρ(a,w)}` is closed (`continuousOn_rho`) and contains `Ω`.
@@ -65,7 +65,7 @@ theorem exists_outer_solution (hS : S.Finite) (hSD : S ⊆ 𝔻) (hr0 : ∀ a �
       (∀ z ∈ closure (champagne S r), ∀ a ∈ S, rho a z = r a → u z = 0) ∧
       ∀ z ∈ champagne S r, (harmonicMeasure (champagne S r) z).real (sphere (0 : ℂ) 1) = u z
 ```
-Let `Ω = champagne S r`, `c = max r_a < 1`. On `∂Ω` the function `g = 1` on the circle, `0` elsewhere, is continuous: the circle and the set `{z | |z| ≤ s}` that contains all bubbles
+Let `Ω = champagne S r`, `c = max r_a < 1` (`c = 0` if `S = ∅`). On `∂Ω` the function `g = 1` on the circle, `0` elsewhere, is continuous: the circle and the set `{z | |z| ≤ s}` that contains all bubbles
 are closed and disjoint (`mem_frontier_champagne`). Let `u` be the solution. `0 ≤ u ≤ 1` by `le_of_le_frontier`. A point of `closure Ω` on the circle, or with `ρ(a,z) = r_a`,
 is not in `Ω`, so it is in `∂Ω`. The last claim: `harmonicMeasure_le` and `le_harmonicMeasure` with `A = sphere 0 1`.
 ```lean
@@ -87,11 +87,11 @@ theorem one_sub_harmonicMeasure_champagne_le (hΛ : IsSeparatedSeq Λ) (hc : c <
 `A_a`: `harmonicMeasure_le`. (Only a countable union bound: no exhaustion is needed.)
 ```lean
 theorem harmonicMeasure_localChampagne_mob (hΛ : IsSeparatedSeq Λ) (hz : z ∈ 𝔻) {t : ℝ}
-    (ht : 1 / 2 ≤ t) (ht1 : t < 1) :
+    (ht1 : t < 1) :
     (harmonicMeasure (localChampagne Λ z t) z).real (sphere (0 : ℂ) 1) =
       (harmonicMeasure (localChampagne (mob z '' Λ) 0 t) 0).real (sphere (0 : ℂ) 1)
 ```
-`Ω = localChampagne Λ z t`, `Ω' = localChampagne (mob z '' Λ) 0 t`; both have finitely many bubbles, of radius `1-t ∈ (0, 1/2]`, and centres at distance `> 1/2`, so `z ∈ Ω`, `0 ∈ Ω'`.
+`Ω = localChampagne Λ z t`, `Ω' = localChampagne (mob z '' Λ) 0 t`; both have finitely many bubbles, of radius `1-t`, with centres at distance in `(1/2, t)` (so `1-t < 1/2` if there is any), so `z ∈ Ω`, `0 ∈ Ω'`.
 `mob z` maps `Ω'` onto `Ω`, `closure Ω'` into `closure Ω` and the circle to itself (`rho_mob_mob`). If `u` is the outer solution for `Ω`, `u ∘ mob z` is harmonic in `Ω'`
 (composition with a holomorphic map: locally `u = Re F`, `HarmonicOnNhd.exists_analyticOnNhd_ball_re_eq`), continuous on the closure, `1` on the circle and `0` on the bubbles.
 Hence `ω' (0) = u(mob z 0) = u(z)`, by `harmonicMeasure_le`/`le_harmonicMeasure` in `Ω'`.

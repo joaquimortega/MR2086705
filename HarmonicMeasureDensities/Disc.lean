@@ -130,7 +130,7 @@ theorem one_sub_rho_le_green (ha : a ∈ 𝔻) (hz : z ∈ 𝔻) (h : a ≠ z) :
     1 - rho a z ≤ green a z := sorry
 
 /-- `log (1/ρ) ≤ (1 - ρ) + (1 - ρ)² / ρ`. -/
-theorem green_le (ha : a ∈ 𝔻) (hz : z ∈ 𝔻) (h : a ≠ z) :
+theorem green_le (ha : a ∈ 𝔻) (hz : z ∈ 𝔻) :
     green a z ≤ (1 - rho a z) + (1 - rho a z) ^ 2 / rho a z := sorry
 
 /-- `log (1/ρ) ≤ (1 - ρ²) / δ` if `ρ ≥ δ`. -/

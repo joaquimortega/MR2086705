@@ -11,3 +11,13 @@ waits for a free slot; never plain `lake build`, never `lake update/clean/cache`
 projects. Scratch files in `scratch/` (gitignored). Stage files by name, commit often (a usage limit may interrupt you), do not push. Commit messages end with
 `Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>`.
 Final report: per declaration proved / not proved (why), statement problems, last build lines, check_statements output.
+
+Practical notes.
+* The build lock is shared by all agents, so a build may wait. Work on scratch files that import only the module you need
+  (`scripts/lbuild --file scratch/x.lean`), prove several lemmas per round, and use `sorry` for the parts not yet done. Do not poll in tight loops.
+* Results of other modules (still `sorry` there) may be used as black boxes through their statements. Do not edit files of other modules; if you need another
+  statement from them, prove it as a private helper in your file, or report it.
+* Files use the module system (`module`, `public import`, `@[expose] public noncomputable section`). A lemma that is an unknown identifier is often
+  missing a `public import` of the Tau Ceti file that contains it.
+* The linters of `lakefile.toml` must be silent in your files: no unused variables, no `simp` warnings, lines ≤ 100, no `Classical` decidability remarks.
+* If you cannot finish something, say exactly which declarations still contain `sorry`. An honest partial result is useful; a hidden gap is not.

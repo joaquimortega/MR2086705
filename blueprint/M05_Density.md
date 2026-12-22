@@ -10,12 +10,12 @@ def LowerSum (Λ : Set ℂ) (α C : ℝ) : Prop :=
   ∀ z ∈ 𝔻, ∀ R ∈ Ico (0 : ℝ) 1, ∃ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ rho a z < R) ∧
     α * Real.log (1 / (1 - R)) - C ≤ ∑ a ∈ F, (1 - rho a z)
 
-theorem SepBy.mob (h : SepBy δ Λ) {b : ℂ} (hb : b ∈ 𝔻) : SepBy δ (mob b '' Λ)
+theorem SepBy.image_mob (h : SepBy δ Λ) {b : ℂ} (hb : b ∈ 𝔻) : SepBy δ (mob b '' Λ)
 
-theorem UpperSum.mob (h : UpperSum Λ β C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb : b ∈ 𝔻) :
+theorem UpperSum.image_mob (h : UpperSum Λ β C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb : b ∈ 𝔻) :
     UpperSum (mob b '' Λ) β C₀
 
-theorem LowerSum.mob (h : LowerSum Λ α C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb : b ∈ 𝔻) :
+theorem LowerSum.image_mob (h : LowerSum Λ α C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb : b ∈ 𝔻) :
     LowerSum (mob b '' Λ) α C₀
 ```
 Invariance: `ρ(mob b a, z) = ρ(a, mob b z)` (`rho_mob_mob`, `mob_mob`); transport the finsets by the injective map `mob b`.
@@ -25,16 +25,16 @@ theorem exists_upperSum_of_sepBy (hδ : 0 < δ) (hδ1 : δ < 1) :
 ```
 `exists_sum_one_sub_norm_le` for `F.image (mob z)`, `s = R` (`rho_mob_mob`, `norm_mob`, `Finset.sum_image`).
 ```lean
-theorem exists_upperSum (hΛ : IsSeparatedSeq Λ)
-    (h : upperDensity Λ < ENNReal.ofReal β) : ∃ C : ℝ, 0 ≤ C ∧ UpperSum Λ β C
+theorem exists_upperSum (h : upperDensity Λ < ENNReal.ofReal β) :
+    ∃ C : ℝ, 0 ≤ C ∧ UpperSum Λ β C
 
-theorem exists_lowerSum (hΛ : IsSeparatedSeq Λ)
-    (h : ENNReal.ofReal α < lowerDensity Λ) : ∃ C : ℝ, 0 ≤ C ∧ LowerSum Λ α C
+theorem exists_lowerSum (h : ENNReal.ofReal α < lowerDensity Λ) :
+    ∃ C : ℝ, 0 ≤ C ∧ LowerSum Λ α C
 ```
-`densityQuotient Λ z r ≤ q` with the sum finite (`finite_setOf_rho_lt`, `tsum_fintype`/`Finset.tsum_subtype`): sums in `ℝ≥0∞` are `ofReal` of finite real sums.
+`densityQuotient Λ z r ≤ q` ; a finite sum is `≤` the `tsum` (`ENNReal.sum_le_tsum`), and the `tsum` is the supremum of the finite sums (`ENNReal.tsum_eq_iSup_sum`), so no finiteness is needed.
 * Upper: `limsup < ofReal β` gives `R₀ < 1` with `sup_z quotient < ofReal β` on `(R₀, 1)` (`Filter.eventually_lt_of_limsup_lt`), so `∑_{ρ<R}(1-ρ) ≤ βℓ(R)`. For `R ≤ R₀` the sum is at most the
   sum for `R₁ = (1+R₀)/2`, `≤ βℓ(R₁) =: C`. (`β > 0` by hypothesis.) Every `F` as in `UpperSum` is contained in the full set, terms `≥ 0`.
-* Lower: the same with `liminf`; take the full finset; for `R ≤ R₀` use `C = |α|ℓ(R₀)`. If `α ≤ 0` take `F = ∅`.
+* Lower: the same with `liminf` (strict inequality, then a finite subset); for `R ≤ R₀` use `C = |α|ℓ(R₀)`. If `α ≤ 0` take `F = ∅`.
 ```lean
 theorem lowerDensity_le_upperDensity (Λ : Set ℂ) : lowerDensity Λ ≤ upperDensity Λ
 ```
@@ -53,7 +53,7 @@ Euclidean disk of radius `≤ (1-|a|²)/(1-r₀²)` (`pdisk_eq_closedBall`), of 
 for `R ≥ R₁`, uniformly in `z`. (An upper bound of the measure of `D(a,r₀)` is all that is needed.)
 (⇒) If `Λ` is not uniformly dense, for every `r < 1` there is `z ∈ 𝔻` with `ρ(a,z) > r` for all `a ∈ Λ`; the quotient is `0` at `(z,r)`; so the infimum is `0` for all `r` and `D⁻ = 0`.
 ```lean
-theorem exists_sum_green_le {δ₀ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) (hδ₀ : 0 < δ₀) (hβ : 0 ≤ β)
+theorem exists_sum_green_le {δ₀ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) (hδ₀ : 0 < δ₀)
     (hC₀ : 0 ≤ C₀) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₀ → ∀ s ∈ Ico (0 : ℝ) 1, ∀ z ∈ 𝔻,
       ∀ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
@@ -64,12 +64,13 @@ Let `s, z, F` be given, `t = 1-|z|`, `h = 1-s`, `1-R = min(1, h/t)`. Split `F` b
 * `ρ < R`: `G ≤ (1-ρ) + (1-ρ)²/δ₀` (`green_le`), `∑(1-ρ) ≤ βℓ(R) + C₀`, `ℓ(R) = log⁺(t/h)`, and `∑(1-ρ)² ≤ ∑(1-ρ²)² ≤ C` (`exists_sum_sq_le`).
 ```lean
 theorem exists_sum_green_annulus_le {δ₀ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) (hδ₀ : 0 < δ₀)
-    (hδ₀' : δ₀ ≤ 1 / 3) (hβ : 0 ≤ β) (hC₀ : 0 ≤ C₀) :
+    (hβ : 0 ≤ β) (hC₀ : 0 ≤ C₀) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₀ → ∀ s' s : ℝ, 0 ≤ s' → s' ≤ s →
       s < 1 → ∀ z ∈ 𝔻, ∀ F : Finset ℂ,
       (∀ a ∈ F, a ∈ Λ ∧ s' < ‖a‖ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
       ∑ a ∈ F, green a z ≤ β * Real.log ((1 - s') / (1 - s)) + C
 ```
+We may assume `δ₀ ≤ 1/3` (use `min δ₀ (1/3)`: the hypothesis on `F` becomes weaker).
 Case `|z| ≥ 2s'-1`, i.e. `1-|z| ≤ 2(1-s')`: previous lemma, `log⁺((1-|z|)/(1-s)) ≤ log 2 + log((1-s')/(1-s))`.
 Case `|z| < σ := 2s'-1` (so `σ > 0`): `W = ∑_F G_a` is harmonic near `closedBall 0 σ` (poles have `|a| > s' > σ`). On `|ζ| = σ`, `1-|ζ| = 2(1-s') ≥ 2(1-|a|)`, so `ρ(a,ζ) ≥ 1/3 ≥ δ₀`
 (`one_third_le_rho`), and the previous lemma bounds `W(ζ)` by `β(log 2 + log((1-s')/(1-s))) + C`. Maximum principle on `ball 0 σ` (compare with a constant;

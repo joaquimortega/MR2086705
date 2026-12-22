@@ -116,11 +116,10 @@ def lowerDensity (Λ : Set ℂ) : ℝ≥0∞ :=
 def upperDensity (Λ : Set ℂ) : ℝ≥0∞ :=
   limsup (fun r : ℝ ↦ ⨆ z ∈ 𝔻, densityQuotient Λ z r) (𝓝[<] 1)
 
-/-- `log (1 / ω(z, ∂𝔻, Ω(Λ; z, r)))`. For `r` close to `1`, uniformly in `z`, the harmonic
-measure is positive (`HMD.eventually_harmonicMeasure_localChampagne_pos`). -/
+/-- `log (1 / ω(z, ∂𝔻, Ω(Λ; z, r)))`, with values in `[0, ∞]`. For `r` close to `1`, uniformly in
+`z`, the harmonic measure is positive (`HMD.eventually_harmonicMeasure_localChampagne_pos`). -/
 def logInvHarmonicMeasure (Λ : Set ℂ) (z : ℂ) (r : ℝ) : ℝ≥0∞ :=
-  ENNReal.ofReal
-    (Real.log (1 / (harmonicMeasure (localChampagne Λ z r) z).real (sphere (0 : ℂ) 1)))
+  (ENNReal.log (harmonicMeasure (localChampagne Λ z r) z (sphere (0 : ℂ) 1))⁻¹).toENNReal
 
 /-- The density `D_h⁻(Λ)` defined by harmonic measure (p. 912). -/
 def lowerHarmonicDensity (Λ : Set ℂ) : ℝ≥0∞ :=

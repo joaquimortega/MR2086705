@@ -6,6 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HarmonicMeasureDensities.Sums
+public import TauCeti.Analysis.PDE.Harnack.Planar
+public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 
 /-!
 # Uniform densities and sums of Green functions
@@ -36,12 +38,12 @@ def LowerSum (Λ : Set ℂ) (α C : ℝ) : Prop :=
 
 /-! ## Invariance under Möbius maps -/
 
-theorem SepBy.mob (h : SepBy δ Λ) {b : ℂ} (hb : b ∈ 𝔻) : SepBy δ (mob b '' Λ) := sorry
+theorem SepBy.image_mob (h : SepBy δ Λ) {b : ℂ} (hb : b ∈ 𝔻) : SepBy δ (mob b '' Λ) := sorry
 
-theorem UpperSum.mob (h : UpperSum Λ β C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb : b ∈ 𝔻) :
+theorem UpperSum.image_mob (h : UpperSum Λ β C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb : b ∈ 𝔻) :
     UpperSum (mob b '' Λ) β C₀ := sorry
 
-theorem LowerSum.mob (h : LowerSum Λ α C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb : b ∈ 𝔻) :
+theorem LowerSum.image_mob (h : LowerSum Λ α C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb : b ∈ 𝔻) :
     LowerSum (mob b '' Λ) α C₀ := sorry
 
 /-! ## From the densities to the sums -/
@@ -50,11 +52,11 @@ theorem LowerSum.mob (h : LowerSum Λ α C₀) (hΛ : Λ ⊆ 𝔻) {b : ℂ} (hb
 theorem exists_upperSum_of_sepBy (hδ : 0 < δ) (hδ1 : δ < 1) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ C C := sorry
 
-theorem exists_upperSum (hΛ : IsSeparatedSeq Λ)
-    (h : upperDensity Λ < ENNReal.ofReal β) : ∃ C : ℝ, 0 ≤ C ∧ UpperSum Λ β C := sorry
+theorem exists_upperSum (h : upperDensity Λ < ENNReal.ofReal β) :
+    ∃ C : ℝ, 0 ≤ C ∧ UpperSum Λ β C := sorry
 
-theorem exists_lowerSum (hΛ : IsSeparatedSeq Λ)
-    (h : ENNReal.ofReal α < lowerDensity Λ) : ∃ C : ℝ, 0 ≤ C ∧ LowerSum Λ α C := sorry
+theorem exists_lowerSum (h : ENNReal.ofReal α < lowerDensity Λ) :
+    ∃ C : ℝ, 0 ≤ C ∧ LowerSum Λ α C := sorry
 
 /-- `D⁻(Λ) ≤ D⁺(Λ)` (p. 910). -/
 theorem lowerDensity_le_upperDensity (Λ : Set ℂ) : lowerDensity Λ ≤ upperDensity Λ := sorry
@@ -70,7 +72,7 @@ theorem lowerDensity_pos_iff (hΛ : IsSeparatedSeq Λ) :
 
 /-- Upper estimate: for all `z ∈ 𝔻` the points `|a| ≤ s` with `ρ(a, z) ≥ δ₀` satisfy
 `∑ G_a(z) ≤ β log⁺ ((1 - |z|) / (1 - s)) + C`. -/
-theorem exists_sum_green_le {δ₀ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) (hδ₀ : 0 < δ₀) (hβ : 0 ≤ β)
+theorem exists_sum_green_le {δ₀ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) (hδ₀ : 0 < δ₀)
     (hC₀ : 0 ≤ C₀) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₀ → ∀ s ∈ Ico (0 : ℝ) 1, ∀ z ∈ 𝔻,
       ∀ F : Finset ℂ, (∀ a ∈ F, a ∈ Λ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
@@ -79,7 +81,7 @@ theorem exists_sum_green_le {δ₀ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) (hδ₀
 /-- Upper estimate for an annulus: `∑_{s' < |a| ≤ s} G_a(z) ≤ β log ((1 - s') / (1 - s)) + C` for
 all `z ∈ 𝔻`, if the points with `ρ(a, z) < δ₀` are left out. -/
 theorem exists_sum_green_annulus_le {δ₀ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) (hδ₀ : 0 < δ₀)
-    (hδ₀' : δ₀ ≤ 1 / 3) (hβ : 0 ≤ β) (hC₀ : 0 ≤ C₀) :
+    (hβ : 0 ≤ β) (hC₀ : 0 ≤ C₀) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ Λ : Set ℂ, SepBy δ Λ → UpperSum Λ β C₀ → ∀ s' s : ℝ, 0 ≤ s' → s' ≤ s →
       s < 1 → ∀ z ∈ 𝔻, ∀ F : Finset ℂ,
       (∀ a ∈ F, a ∈ Λ ∧ s' < ‖a‖ ∧ ‖a‖ ≤ s ∧ δ₀ ≤ rho a z) →
