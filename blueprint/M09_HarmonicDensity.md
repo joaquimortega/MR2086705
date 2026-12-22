@@ -45,3 +45,7 @@ theorem theorem3_1 (hΛ : IsSeparatedSeq Λ) :
     lowerDensity Λ = lowerHarmonicDensity Λ ∧ upperDensity Λ = upperHarmonicDensity Λ
 ```
 `le_antisymm`.
+
+## Implementation notes
+* The proof follows the plan. `α = 0` in the second part uses the trivial `LowerSum Λ 0 0`.
+* `UpperSum` and `LowerSum` are monotone in the constant (private helpers), so the two constants are replaced by their maximum.

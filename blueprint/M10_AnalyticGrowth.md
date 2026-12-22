@@ -53,3 +53,9 @@ theorem lemma4_2 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
 ```
 `D⁺ < α' < α`, `UpperSum Λ α' C`: with `1-R ≥ (1-R²)/2`, `log 1/(1-R) ≤ y + log 2`, `N(y) ≤ 2α'y + C'`, `m_Y ≤ α' + C'/Y`. `Ψ = αp - v`, `(1-|z|²)²/4·ΔΨ = α - m_Y ∈ [(α-α')/2, α]`.
 `|g| ≍ ρ(z,S)(1-|z|²)^{-α}e^{-v}`; multiply by `|f| ≍ ρ(z,Λ)e^{v}`.
+
+## Implementation notes
+* `k` is built as `½ log T + ½ ∫_T^t dslope h 0`, `h = 1 - (1 - y/Y)₊²`; analyticity of `h` at `0` gives the `C²` extension. `k` is increasing and `≤ 0` on `[0,1)`, so
+  `-log ρ + k(0) ≤ q(ρ²) ≤ -log ρ`; no separate integral estimate is needed.
+* `v(a)` for `a ∈ Λ` is defined as the limit of `log|f| + ∑ q` at `a`; the explicit value of the blueprint is not needed.
+* The upper bound `m_Y ≤ C(Y)` of Lemma 4.1 is `card / Y`; no `UpperSum` is used there.
