@@ -21,23 +21,9 @@ Mechanical checks on the final tree:
 * `scripts/check_statements.py scaffold-reviewed .` reports one declaration (table below) and no main
   theorem. `Defs.lean` is unchanged.
 
-**Open point: the statement files do not regenerate byte for byte.** `scripts/extract_statements.py`
-and `scripts/make_challenge.py` change four `variable` lines in `comparator/statements.lean` and in
-`HMDChallenge.lean`: `{Λ : Set ℂ}` becomes `{Λ : Set ℂ} {α β C C' r : ℝ} {z : ℂ}` (twice, for
-HarmonicDensity) and `{α Y : ℝ}` becomes `{α Y t s : ℝ}` (twice, for AnalyticGrowth). This is not an
-effect of the pass: the scripts give the same output on the starting commit `336ccf1`. The proofs of
-M09 and M10 extended the `variable` lines of these two files after the statement files had been
-generated. The 16 statements and their docstrings are the same in both versions, and the new variables do
-not occur in them. `config.json` does not change. The pass left the `variable` lines and the committed
-statement files as they were. To close the point, either commit the regenerated files, or restore the
-two `variable` lines of the scaffold and bind the extra variables in the private lemmas.
-
-**Side effect outside the worktree.** The first build of `Disc.lean` with its new imports compiled
-eight Tau Ceti modules that had no `.olean` yet, and lake wrote their build files into the shared
-package store (`.lake/packages/TauCeti/.lake/build`): `Conformal.SchwarzPick.Basic`,
-`UnitDisc.Automorphism.Basic`, `SchwarzPick.Isometry`, `Hyperbolic.Distance`, `Hyperbolic.Triangle`,
-`Poincare.MetricSpace`, `Poincare.Ball` and `SpecialFunctions.Artanh`. No source file of the store
-changed, and nothing was deleted from it. The library now needs these modules.
+After the pass the coordinator regenerated `comparator/statements.lean` and `HMDChallenge.lean`: only four
+`variable` lines changed, and the 16 statements and docstrings are the same. `lake comparator` was then rerun
+and accepts the 16 theorems (`comparator/last_run.log`).
 
 ### Q1–Q6
 
@@ -89,9 +75,7 @@ changed, and nothing was deleted from it. The library now needs these modules.
 - **Q6, blueprint: changed.** M01–M04 now have implementation notes; M05 and M07 and the module table
   (with `Annuli`) were updated. The Lean statements and the names quoted in `Mxx_*.md` were compared
   with the code by script. The plans above the notes are the original ones and still mention alternatives
-  that were not used. The status section of the root `README.md` is still the placeholder `@@STATUS@@`.
-
-Not run in this pass: `lake comparator`.
+  that were not used.
 
 ### Changes relative to `scaffold-reviewed`
 

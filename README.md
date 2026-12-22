@@ -48,7 +48,10 @@ A corrected version of the paper is [`fixed/harmonic_measure_fixed.pdf`](fixed/h
 
 ## Status
 
-@@STATUS@@
+**No `sorry`.** The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`; Lemmas 4.1 and 4.2 also have the explicit hypothesis `HMD.TheoremA` described above. The 16
+theorems of [`comparator/statements.lean`](comparator/statements.lean) are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
+[`HMDChallenge.lean`](HMDChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (7304 lines, 12 files) builds without warnings with the Mathlib standard linter set, and
+`#lint` reports no error; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md) for the quality pass.
 
 ## Building
 

@@ -318,7 +318,7 @@ theorem lemma5_1 {Λ : Set ℂ} (hΛ : IsSeparatedSeq Λ) {ε : ℝ} (hε : 0 < 
       C ≤ ‖∏ᶠ a ∈ {a | a ∈ Λ ∧ ‖a‖ < r}, (z - a) / (1 - conj a * z)‖ := by sorry
 
 section
-variable {Λ : Set ℂ}
+variable {Λ : Set ℂ} {α β C C' r : ℝ} {z : ℂ}
 
 /-- The harmonic measure in the definition of `D_h^±` is positive for `r` close to `1`, uniformly
 in the centre. -/
@@ -329,7 +329,7 @@ theorem eventually_harmonicMeasure_localChampagne_pos (hΛ : IsSeparatedSeq Λ) 
 end
 
 section
-variable {Λ : Set ℂ}
+variable {Λ : Set ℂ} {α β C C' r : ℝ} {z : ℂ}
 
 /-- **Theorem 3.1** (p. 912). For a separated sequence `Λ` in `𝔻`,
 `D⁻(Λ) = D_h⁻(Λ)` and `D⁺(Λ) = D_h⁺(Λ)`. -/
@@ -341,7 +341,7 @@ end
 /-! ### Lemmas 4.1 and 4.2, from Theorem A (an explicit hypothesis) -/
 
 section
-variable {Λ : Set ℂ} {α Y : ℝ}
+variable {Λ : Set ℂ} {α Y t s : ℝ}
 
 /-- **Lemma 4.1** (p. 913), from Theorem A. The quotient estimate
 `|f| / |g| ≃ (ρ(z, Λ) / ρ(z, Σ)) (1 - |z|²)^{-α}` is written without denominators. The paper
@@ -356,7 +356,7 @@ theorem lemma4_1 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
 end
 
 section
-variable {Λ : Set ℂ} {α Y : ℝ}
+variable {Λ : Set ℂ} {α Y t s : ℝ}
 
 /-- **Lemma 4.2** (p. 914), from Theorem A. -/
 theorem lemma4_2 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)

@@ -1,0 +1,233 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Harmonic measure and uniform densities (Ortega-Cerdà–Seip 2004)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of J. Ortega-Cerdà, K. Seip, "Harmonic measure and
+    uniform densities", Indiana Univ. Math. J. 53 (2004), 905–923 (MR2086705).
+
+    Setting. A champagne subdomain is the unit disk without small pseudohyperbolic disks (bubbles)
+    around the points of a separated sequence Λ.
+
+    Main results formalized: Theorem 2.1 (for bubbles of radius φ(|λ|) around a uniformly dense Λ, the
+    unit circle has positive harmonic measure iff ∫ dt/((1-t) log(1/φ(t))) < ∞), with its series form and
+    the answer to a question of Akeroyd; Theorem 3.1 (the lower and upper uniform densities of Λ are
+    equal to densities defined by the harmonic measure of the circle in champagne domains with
+    bubbles of radius 1-r); Lemma 5.1; the basic facts on harmonic measure and on the densities; and
+    Lemmas 4.1 and 4.2 under an explicit hypothesis, Theorem A, which the paper quotes from Seip (1995).
+
+    Techniques. Harmonic measure is defined as in the paper, by the Dirichlet problem and the Riesz
+    representation theorem; the Dirichlet problem is solved by Perron's method with the exterior cone
+    condition (Tau Ceti). The Brownian motion arguments of the paper are replaced by comparison with
+    finite sums of Green functions log 1/ρ(z,λ) and the maximum principle. For Theorem 3.1 the disk is cut
+    into a fixed number n of annuli while r → 1, and n → ∞ at the end; the densities enter only through
+    two Möbius-invariant inequalities for finite sums, so all constants are uniform in the centre.
+    Sums over separated points are compared with integrals for the invariant measure (Forelli–Rudin
+    type estimates). That the centre in D⁺ may be taken in Λ, a gap in the paper, is proved with the
+    maximum principle and Harnack's inequality. Theorem 3.1 does not use Theorem A.
+
+    The formalization was directed by an author of the paper (J. Ortega-Cerdà). NOTEBOOK.md records
+    29 corrections, gaps, clarifications and simplifications; a corrected version of the paper is
+    fixed/harmonic_measure_fixed.pdf (46 changes).
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Harmonic measure and uniform densities"
+    authors: ["Joaquim Ortega-Cerdà", "Kristian Seip"]
+    id: "Indiana Univ. Math. J. 53 (2004), no. 3, 905–923; MR2086705"
+    type: "article"
+    location: "the whole paper"
+    relationship: "formalizes"
+    note: >-
+      The printed version is authoritative, except for a misprint in the definition of the upper
+      density (N-01). Theorems 2.1 and 3.1 are correct; the errors and gaps found in the proofs are
+      in NOTEBOOK.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: >-
+      Lake dependency (commit b1f62893): Perron's method with exterior cones, Harnack's inequality and
+      convergence theorem, maximum principles for harmonic and subharmonic functions, pseudohyperbolic distance.
+
+classification:
+  arxiv: ["math.CV"]
+  msc2020: ["30C85", "31C05", "31A15"]
+
+status:
+  scope: >-
+    Everything the paper proves. Theorems 2.1 and 3.1 have no literature hypothesis. Lemmas 4.1 and 4.2
+    have the explicit hypothesis HMD.TheoremA (quoted by the paper from Seip 1995; stated here for C²
+    functions), which nothing else uses. Theorem 3.1 is proved for bubbles of radius 1-r, as stated.
+    Not formalized: the quoted theorems on sampling, interpolation and essential minorants, Theorem B,
+    and the probabilistic description of harmonic measure. About 7304 lines in
+    HarmonicMeasureDensities/ (12 files); no sorry, axiom or native_decide; no linter warning with
+    the Mathlib standard set; 16 main theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "HMD.existsUnique_isHarmonicMeasure"
+      file: "HarmonicMeasureDensities/HarmonicMeasure.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HMD.isDirichletDomain_champagne"
+      file: "HarmonicMeasureDensities/Champagne.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HMD.harmonicOnNhd_harmonicMeasure"
+      file: "HarmonicMeasureDensities/HarmonicMeasure.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HMD.harmonicMeasure_eq_zero_or_pos"
+      file: "HarmonicMeasureDensities/HarmonicMeasure.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HMD.harmonicMeasure_single_bubble"
+      file: "HarmonicMeasureDensities/Champagne.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HMD.integrableOn_iff_summable"
+      file: "HarmonicMeasureDensities/RadialBubbles.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HMD.theorem2_1"
+      file: "HarmonicMeasureDensities/RadialBubbles.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HMD.akeroyd_question"
+      file: "HarmonicMeasureDensities/RadialBubbles.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HMD.lowerDensity_le_upperDensity"
+      file: "HarmonicMeasureDensities/Density.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HMD.upperDensity_lt_top"
+      file: "HarmonicMeasureDensities/Density.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HMD.lowerDensity_pos_iff"
+      file: "HarmonicMeasureDensities/Density.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HMD.lemma5_1"
+      file: "HarmonicMeasureDensities/Sums.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HMD.eventually_harmonicMeasure_localChampagne_pos"
+      file: "HarmonicMeasureDensities/HarmonicDensity.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HMD.theorem3_1"
+      file: "HarmonicMeasureDensities/HarmonicDensity.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HMD.lemma4_1"
+      file: "HarmonicMeasureDensities/AnalyticGrowth.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: ["HMD.TheoremA (explicit hypothesis): K. Seip, J. Anal. Math. 67 (1995), 307–322"]
+    - declaration: "HMD.lemma4_2"
+      file: "HarmonicMeasureDensities/AnalyticGrowth.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: ["HMD.TheoremA (explicit hypothesis): K. Seip, J. Anal. Math. 67 (1995), 307–322"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: design, definitions, statements, a proof document per module, merging,
+        the corrected paper. Two independent referee agents for the scaffold (rv1, rv2) and one for the
+        audit of the paper (rv0). Each agent worked in its own git worktree with a memory-capped build
+        wrapper; a script checked at every merge that no frozen statement changed. A further agent
+        did the quality pass (blueprint/QUALITY_PASS.md).
+      cost:
+        wall_time: "about 1.5 hours (22 December 2026)"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the module documents."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    Sequences are sets of points of the disk (separated, hence countable). The densities take values in
+    [0,∞]. The denominator of D⁺ is log 1/(1-r); the journal prints 1/(1-r) (N-01). The bound φ ≤ c < 1 of the
+    introduction is a hypothesis of Theorem 2.1 (N-02). harmonicMeasure Ω z is the unique measure given by
+    existsUnique_isHarmonicMeasure, and 0 where there is none. log 1/ω is +∞ if ω = 0; the measures are
+    positive for r close to 1 (eventually_harmonicMeasure_localChampagne_pos). Theorem 2.1 is proved at every
+    point of the domain, not only at 0. Theorem A is stated for functions of class C², which is a weaker
+    hypothesis than the quoted theorem. In Lemmas 4.1 and 4.2 the estimates are written without denominators.
+    The proof of Theorem 3.1 differs from the paper's (blueprint/README.md, §2).
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/rv0–rv2)"
+    - "Joaquim Ortega-Cerdà (author of the source; direction)"
+  notes: >-
+    The definitions, all statements and the proof documents were reviewed before implementation, with
+    Lean tests and numerics; the paper was audited separately. The main statements are checked by lake
+    comparator against the self-contained HMDChallenge.lean.
+
+alignment:
+  namespace: "HMD"
+  note: "Definitions: HarmonicMeasureDensities/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.
