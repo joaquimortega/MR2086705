@@ -11,4 +11,5 @@ public import HarmonicMeasureDensities.RadialBubbles
 public import HarmonicMeasureDensities.Recursion
 public import HarmonicMeasureDensities.WeightedSums
 public import HarmonicMeasureDensities.HarmonicDensity
+public import HarmonicMeasureDensities.TheoremA
 public import HarmonicMeasureDensities.AnalyticGrowth

@@ -22,13 +22,15 @@ the exterior boundary `∂𝔻` has positive harmonic measure, and it recovers t
 | `D⁻ ≤ D⁺ < ∞`; `D⁻ > 0` iff `Λ` is uniformly dense (p. 910) | `lowerDensity_le_upperDensity`, `upperDensity_lt_top`, `lowerDensity_pos_iff` |
 | Lemma 5.1 | `lemma5_1` |
 | **Theorem 3.1**: `D⁻(Λ) = D_h⁻(Λ)` and `D⁺(Λ) = D_h⁺(Λ)` | `theorem3_1`, `eventually_harmonicMeasure_localChampagne_pos` |
-| Lemmas 4.1 and 4.2, **assuming Theorem A** | `lemma4_1`, `lemma4_2` |
+| **Theorem A** (quoted from Seip 1995), for functions of class `C²` | `theoremA` |
+| Lemmas 4.1 and 4.2 | `lemma4_1`, `lemma4_2` |
 
 All definitions used in these statements are in [`HarmonicMeasureDensities/Defs.lean`](HarmonicMeasureDensities/Defs.lean), which imports only Mathlib.
 
-**One hypothesis from the literature.** Lemmas 4.1 and 4.2 have the explicit hypothesis `HMD.TheoremA`: the approximation theorem for subharmonic functions that the paper
-quotes from K. Seip, *On Korenblum's density condition for the zero sequences of `A^{-α}`*, J. Anal. Math. 67 (1995). It is not proved here. Nothing else depends on it; in particular
-Theorems 2.1 and 3.1 are proved without it.
+**No hypothesis from the literature.** The paper quotes Theorem A, the approximation theorem for subharmonic functions, from K. Seip, *On Korenblum's density condition for the zero
+sequences of `A^{-α}`*, J. Anal. Math. 67 (1995). Here it is proved, for functions of class `C²`, which is enough for Lemmas 4.1 and 4.2 (`blueprint/M11_TheoremA.md`). The proof uses a construction of
+holomorphic functions with prescribed growth, vendored from the formalization of another paper ([`OrtegaCerdaMultipliers/VENDORED.md`](OrtegaCerdaMultipliers/VENDORED.md)).
+Theorems 2.1 and 3.1 do not depend on it.
 
 **Not formalized**: the results the paper only quotes (Seip's sampling and interpolation theorems for `A^{-α}`, Theorem B of Garnett–Gehring–Jones, essential minorants and
 (2.4)–(2.5)) and the description of harmonic measure by Brownian motion. The probabilistic arguments of the paper are replaced by the maximum principle.
@@ -36,7 +38,7 @@ Theorem 3.1 is proved for bubbles of radius `1 - r`, as it is stated, not for th
 
 ## What the formalization found
 
-Theorems 2.1 and 3.1 are correct, with the misprint N-01 corrected. [`NOTEBOOK.md`](NOTEBOOK.md) has 29 entries; the main ones:
+Theorems 2.1 and 3.1 are correct, with the misprint N-01 corrected. [`NOTEBOOK.md`](NOTEBOOK.md) has 30 entries; the main ones:
 
 - **Misprint in a definition** (N-01): the denominator of `D⁺(Λ)` must be `log 1/(1-r)`; with the printed `1/(1-r)`, `D⁺ = 0` for every separated `Λ`.
 - **Errors in proofs, all repairable** (N-03, N-21, N-22, N-23): the normalisation of `U_j` on p. 920, an integral with the wrong lower limit on p. 908, the points `|λ| ≤ 1/2`, which are not
@@ -48,10 +50,10 @@ A corrected version of the paper is [`fixed/harmonic_measure_fixed.pdf`](fixed/h
 
 ## Status
 
-**No `sorry`.** The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`; Lemmas 4.1 and 4.2 also have the explicit hypothesis `HMD.TheoremA` described above. The 16
+**No `sorry`.** The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`, and none has a hypothesis from the literature. The 17
 theorems of [`comparator/statements.lean`](comparator/statements.lean) are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
-[`HMDChallenge.lean`](HMDChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (7304 lines, 12 files) builds without warnings with the Mathlib standard linter set, and
-`#lint` reports no error; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md) for the quality pass.
+[`HMDChallenge.lean`](HMDChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (7532 lines, 13 files) and the vendored one (22193 lines, 43 files) build without warnings with the
+Mathlib standard linter set, and `#lint` reports no error; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md) for the quality pass.
 
 ## Building
 
@@ -67,9 +69,10 @@ lake build HarmonicMeasureDensities   # the Tau Ceti modules used are compiled o
 | Path | Content |
 |---|---|
 | `HarmonicMeasureDensities/` | the formalization, one file per module (`blueprint/README.md`, §3) |
+| `OrtegaCerdaMultipliers/` | vendored library, used only for Theorem A |
 | `HMDChallenge.lean`, `HMDSolution.lean`, `comparator/` | self-contained statements of the main results and the comparator check |
 | `blueprint/` | design, one detailed proof document per module, quality pass |
-| `reviews/` | independent reviews: paper audit (rv0), scaffold (rv1, rv2) |
+| `reviews/` | independent reviews: paper audit (rv0), scaffold (rv1, rv2), Theorem A (rv3) |
 | `NOTEBOOK.md` | errors, gaps, clarifications and simplifications found in the paper |
 | `fixed/` | the corrected paper (46 changes; the TeX and the red-marked version are kept locally) |
 

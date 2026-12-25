@@ -158,7 +158,22 @@ theorem theorem3_1 (hΛ : IsSeparatedSeq Λ) :
 
 end
 
-/-! ### Lemmas 4.1 and 4.2, from Theorem A (an explicit hypothesis) -/
+/-! ### Theorem A and Lemmas 4.1 and 4.2 (Section 4) -/
+
+section
+variable {Λ : Set ℂ} {Ψ : ℂ → ℝ} {z w : ℂ}
+
+/-- **Theorem A** of the paper (p. 912; K. Seip, J. Anal. Math. **67** (1995)), for `Ψ` of class
+`C²`: if `ΔΨ ≃ (1 - |z|²)⁻²` in `𝔻`, there is `g` analytic in `𝔻` with `Z(g)` uniformly dense and
+`|g(z)| ≃ ρ(z, Z(g)) e^{Ψ(z)}`. -/
+theorem theoremA (hΨ : ContDiffOn ℝ 2 Ψ 𝔻)
+    (hΔ : ∃ c C : ℝ, 0 < c ∧ ∀ z ∈ 𝔻, c / (1 - ‖z‖ ^ 2) ^ 2 ≤ Laplacian.laplacian Ψ z ∧
+      Laplacian.laplacian Ψ z ≤ C / (1 - ‖z‖ ^ 2) ^ 2) :
+    ∃ (g : ℂ → ℂ) (S : Set ℂ), HasZeroSet g S ∧ IsUniformlyDense S ∧
+      ∃ c C : ℝ, 0 < c ∧ ∀ z ∈ 𝔻, c * (rhoSet z S * Real.exp (Ψ z)) ≤ ‖g z‖ ∧
+        ‖g z‖ ≤ C * (rhoSet z S * Real.exp (Ψ z)) := by sorry
+
+end
 
 section
 variable {Λ : Set ℂ} {α Y t s : ℝ}
@@ -166,7 +181,7 @@ variable {Λ : Set ℂ} {α Y t s : ℝ}
 /-- **Lemma 4.1** (p. 913), from Theorem A. The quotient estimate
 `|f| / |g| ≃ (ρ(z, Λ) / ρ(z, Σ)) (1 - |z|²)^{-α}` is written without denominators. The paper
 assumes `α > 0`, which is not needed, and `Λ` uniformly dense, which follows from `D⁻(Λ) > α`. -/
-theorem lemma4_1 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
+theorem lemma4_1 (hΛ : IsSeparatedSeq Λ)
     (h : ENNReal.ofReal α < lowerDensity Λ) {f : ℂ → ℂ} (hf : HasZeroSet f Λ) :
     ∃ (g : ℂ → ℂ) (S : Set ℂ), HasZeroSet g S ∧ IsUniformlyDense S ∧
       ∃ c C : ℝ, 0 < c ∧ ∀ z ∈ 𝔻,
@@ -179,7 +194,7 @@ section
 variable {Λ : Set ℂ} {α Y t s : ℝ}
 
 /-- **Lemma 4.2** (p. 914), from Theorem A. -/
-theorem lemma4_2 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
+theorem lemma4_2 (hΛ : IsSeparatedSeq Λ)
     (h : upperDensity Λ < ENNReal.ofReal α) {f : ℂ → ℂ} (hf : HasZeroSet f Λ) :
     ∃ (g : ℂ → ℂ) (S : Set ℂ), HasZeroSet g S ∧ IsUniformlyDense S ∧
       ∃ c C : ℝ, 0 < c ∧ ∀ z ∈ 𝔻,

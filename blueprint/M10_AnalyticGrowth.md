@@ -1,5 +1,5 @@
 # M10 AnalyticGrowth — Lemmas 4.1 and 4.2 from Theorem A
-Depends: M05 (`exists_upperSum`, `exists_lowerSum`), M01. The paper smooths with a sharp cut-off `ρ < r`, whose Laplacian jumps; Theorem A is stated here for `C²` functions, so a softer cut-off is used.
+Depends: M05 (`exists_upperSum`, `exists_lowerSum`), M01, M11 (`theoremA`). The paper smooths with a sharp cut-off `ρ < r`, whose Laplacian jumps; Theorem A is stated here for `C²` functions, so a softer cut-off is used.
 
 ```lean
 def smoothProfile (Y t : ℝ) : ℝ :=
@@ -31,7 +31,7 @@ The sum is locally finite. Here `k(t) = ½log T - ½∫_t^T (2y/Y - y²/Y²) ds/
   `q(ρ²) ≤ ½log(4/δ²)`. If `a` is the nearest point, `ρ(a,z) = rhoSet`, and `-log ρ ≥ q(ρ²) ≥ -log ρ - C`: from `½log(T/t) - q(t) = ½∫_t^T(1-(1-y/Y)²)ds/s ≤ ½∫_0^T (2y/Y) ds/s < ∞`.
   So `|∑q + log rhoSet| ≤ C`. If no point has `ρ² < T`, then `∑q = 0` and `√T ≤ rhoSet ≤ 1`. At `z ∈ Λ` both sides are `0`.
 ```lean
-theorem lemma4_1 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
+theorem lemma4_1 (hΛ : IsSeparatedSeq Λ)
     (h : ENNReal.ofReal α < lowerDensity Λ) {f : ℂ → ℂ} (hf : HasZeroSet f Λ) :
     ∃ (g : ℂ → ℂ) (S : Set ℂ), HasZeroSet g S ∧ IsUniformlyDense S ∧
       ∃ c C : ℝ, 0 < c ∧ ∀ z ∈ 𝔻,
@@ -44,7 +44,7 @@ theorem lemma4_1 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
 Fix `Y` with `m_Y ≥ (α+α')/2`. Upper bound `m_Y ≤ N(Y)/Y ≤ C(Y)`. `Ψ = v - αp` is `C²` and `(1-|z|²)²/4·ΔΨ = m_Y - α ∈ [(α'-α)/2, C+|α|]`. Theorem A gives `g`, `S = Z(g)`, `|g| ≍ ρ(z,S)e^{v}(1-|z|²)^{α}`,
 and `|f| ≍ ρ(z,Λ)e^{v}`. Multiply.
 ```lean
-theorem lemma4_2 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
+theorem lemma4_2 (hΛ : IsSeparatedSeq Λ)
     (h : upperDensity Λ < ENNReal.ofReal α) {f : ℂ → ℂ} (hf : HasZeroSet f Λ) :
     ∃ (g : ℂ → ℂ) (S : Set ℂ), HasZeroSet g S ∧ IsUniformlyDense S ∧
       ∃ c C : ℝ, 0 < c ∧ ∀ z ∈ 𝔻,

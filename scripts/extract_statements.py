@@ -20,7 +20,7 @@ MAIN = [
      ["lowerDensity_le_upperDensity", "upperDensity_lt_top", "lowerDensity_pos_iff"]),
     ("Theorem 3.1",
      ["lemma5_1", "eventually_harmonicMeasure_localChampagne_pos", "theorem3_1"]),
-    ("Lemmas 4.1 and 4.2, from Theorem A (an explicit hypothesis)", ["lemma4_1", "lemma4_2"]),
+    ("Theorem A and Lemmas 4.1 and 4.2 (Section 4)", ["theoremA", "lemma4_1", "lemma4_2"]),
 ]
 
 root = pathlib.Path(__file__).resolve().parent.parent

@@ -6,13 +6,14 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HarmonicMeasureDensities.Density
+public import HarmonicMeasureDensities.TheoremA
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 public import TauCeti.Analysis.Complex.Conformal.Laplacian
 
 /-!
 # Growth of analytic functions vanishing on `Λ` (Section 4)
 
-Lemmas 4.1 and 4.2, deduced from Theorem A (`HMD.TheoremA`), which the paper quotes. They are not
+Lemmas 4.1 and 4.2, deduced from Theorem A (`HMD.theoremA`). They are not
 used in the proof of Theorem 3.1 given here.
 
 ## Implementation notes
@@ -23,7 +24,6 @@ used in the proof of Theorem 3.1 given here.
   this gives the `C²` extension to `t = 0` without computing the integrand there.
 * The smoothed function is defined at the points of `Λ` as a limit, and compared near each point
   with the local representative `log ‖f₁‖ + ∑ k(ρ²) - ∑ log ρ`.
-* `HMD.TheoremA` is an explicit hypothesis of Lemmas 4.1 and 4.2.
 -/
 
 @[expose] public noncomputable section
@@ -587,19 +587,6 @@ private theorem exists_card_near (hΛ : IsSeparatedSeq Λ) :
     (H F (hsep.mono fun a ha ↦ (hF a ha).1) z hz)
   exact pow_le_pow_left₀ (Real.exp_pos _).le (by linarith [(hF a ha).2]) 2
 
-/-- `ρ(z, Λ) ≥ 0`. -/
-private theorem rhoSet_nonneg (z : ℂ) (Λ : Set ℂ) : 0 ≤ rhoSet z Λ := by
-  refine le_csInf (insert_nonempty _ _) fun x hx ↦ ?_
-  rcases hx with rfl | ⟨a, -, rfl⟩
-  exacts [zero_le_one, rho_nonneg _ _]
-
-/-- `ρ(z, Λ)` is at most `1` and at most `ρ(z, a)` for `a ∈ Λ`. -/
-private theorem rhoSet_le {z : ℂ} {x : ℝ} (hx : x ∈ insert 1 (rho z '' Λ)) :
-    rhoSet z Λ ≤ x :=
-  csInf_le ⟨0, fun y hy ↦ by
-    rcases hy with rfl | ⟨a, -, rfl⟩
-    exacts [zero_le_one, rho_nonneg _ _]⟩ hx
-
 /-- `ρ(z, Λ) = 0` for `z ∈ Λ`. -/
 private theorem rhoSet_of_mem {z : ℂ} (hz : z ∈ Λ) : rhoSet z Λ = 0 :=
   le_antisymm (rhoSet_le (mem_insert_of_mem _ ⟨z, hz, rho_self z⟩))
@@ -968,13 +955,13 @@ private theorem contDiffOn_sub_logWeight {v : ℂ → ℝ} (hv : ContDiffOn ℝ 
   hv.sub fun _ hz ↦ (contDiffAt_const.mul (contDiffAt_logWeight hz).1).contDiffWithinAt
 
 /-- Theorem A for a weight with `Δ Ψ = 4 m / (1 - |z|²)²`, `m ≃ 1`. -/
-private theorem apply_theoremA (hA : TheoremA) {Ψ m : ℂ → ℝ} (hΨ : ContDiffOn ℝ 2 Ψ 𝔻)
+private theorem apply_theoremA {Ψ m : ℂ → ℝ} (hΨ : ContDiffOn ℝ 2 Ψ 𝔻)
     {c₁ c₂ : ℝ} (hc : 0 < c₁) (hm : ∀ z ∈ 𝔻, c₁ ≤ m z ∧ m z ≤ c₂ ∧
       Laplacian.laplacian Ψ z = 4 * m z / (1 - ‖z‖ ^ 2) ^ 2) :
     ∃ (g : ℂ → ℂ) (S : Set ℂ), HasZeroSet g S ∧ IsUniformlyDense S ∧
       ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ z ∈ 𝔻, c * (rhoSet z S * Real.exp (Ψ z)) ≤ ‖g z‖ ∧
         ‖g z‖ ≤ C * (rhoSet z S * Real.exp (Ψ z)) := by
-  obtain ⟨g, S, hg, hS, c, C, hc0, H⟩ := hA Ψ hΨ
+  obtain ⟨g, S, hg, hS, c, C, hc0, H⟩ := theoremA hΨ
     ⟨4 * c₁, 4 * c₂, by positivity, fun z hz ↦ by
       obtain ⟨h1, h2, h3⟩ := hm z hz
       rw [h3]
@@ -987,7 +974,7 @@ private theorem apply_theoremA (hA : TheoremA) {Ψ m : ℂ → ℝ} (hΨ : ContD
 /-- **Lemma 4.1** (p. 913), from Theorem A. The quotient estimate
 `|f| / |g| ≃ (ρ(z, Λ) / ρ(z, Σ)) (1 - |z|²)^{-α}` is written without denominators. The paper
 assumes `α > 0`, which is not needed, and `Λ` uniformly dense, which follows from `D⁻(Λ) > α`. -/
-theorem lemma4_1 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
+theorem lemma4_1 (hΛ : IsSeparatedSeq Λ)
     (h : ENNReal.ofReal α < lowerDensity Λ) {f : ℂ → ℂ} (hf : HasZeroSet f Λ) :
     ∃ (g : ℂ → ℂ) (S : Set ℂ), HasZeroSet g S ∧ IsUniformlyDense S ∧
       ∃ c C : ℝ, 0 < c ∧ ∀ z ∈ 𝔻,
@@ -1005,7 +992,7 @@ theorem lemma4_1 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
   have hmle : ∀ z ∈ 𝔻, mSum Y (F z) z ≤ N / Y := fun z hz ↦
     (mSum_le_card_div hY fun a ha ↦ ((hF z hz a).1 ha).2).trans
       (div_le_div_of_nonneg_right (hcard z hz (F z) fun a ha ↦ (hF z hz a).1 ha) hY.le)
-  obtain ⟨g, S, hg, hS, c, C, hc, hC, H⟩ := apply_theoremA hA
+  obtain ⟨g, S, hg, hS, c, C, hc, hC, H⟩ := apply_theoremA
     (m := fun z ↦ mSum Y (F z) z - α) (c₁ := (α' - α) / 2) (c₂ := N / Y - α)
     (contDiffOn_sub_logWeight (α := α) hv) (half_pos hd) fun z hz ↦
       ⟨by linarith [hlow Y hY z hz (F z) (hF z hz)], sub_le_sub_right (hmle z hz) _,
@@ -1048,7 +1035,7 @@ theorem lemma4_1 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
     refine le_of_eq_of_le (by ring) (mul_le_mul_of_nonneg_left hA1 (Real.exp_pos _).le)
 
 /-- **Lemma 4.2** (p. 914), from Theorem A. -/
-theorem lemma4_2 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
+theorem lemma4_2 (hΛ : IsSeparatedSeq Λ)
     (h : upperDensity Λ < ENNReal.ofReal α) {f : ℂ → ℂ} (hf : HasZeroSet f Λ) :
     ∃ (g : ℂ → ℂ) (S : Set ℂ), HasZeroSet g S ∧ IsUniformlyDense S ∧
       ∃ c C : ℝ, 0 < c ∧ ∀ z ∈ 𝔻,
@@ -1066,7 +1053,7 @@ theorem lemma4_2 (hA : TheoremA) (hΛ : IsSeparatedSeq Λ)
     mSum_nonneg hY fun a ha ↦ ((hF z hz a).1 ha).2
   have hΨ : ContDiffOn ℝ 2 (fun w ↦ -(v w - α * -Real.log (1 - ‖w‖ ^ 2))) 𝔻 :=
     (contDiffOn_sub_logWeight hv).neg
-  obtain ⟨g, S, hg, hS, c, C, hc, -, H⟩ := apply_theoremA hA
+  obtain ⟨g, S, hg, hS, c, C, hc, -, H⟩ := apply_theoremA
     (m := fun z ↦ α - mSum Y (F z) z) (c₁ := (α - α') / 2) (c₂ := α) hΨ (half_pos hd)
     fun z hz ↦ by
       refine ⟨by linarith [hup Y hY z hz (F z) (hF z hz)], sub_le_self _ (hm0 z hz), ?_⟩

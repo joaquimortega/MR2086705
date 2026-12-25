@@ -157,17 +157,4 @@ structure HasZeroSet (f : ℂ → ℂ) (Λ : Set ℂ) : Prop where
 def rhoSet (z : ℂ) (Λ : Set ℂ) : ℝ :=
   sInf (insert 1 (rho z '' Λ))
 
-/-- **Theorem A** of the paper (p. 912), quoted from K. Seip, *On Korenblum's density condition for
-the zero sequences of `A^{-α}`*, J. Anal. Math. **67** (1995), for `Ψ` of class `C²`: if
-`ΔΨ ≃ (1 - |z|²)⁻²` in `𝔻`, there is `g` analytic in `𝔻` with `Z(g)` uniformly dense and
-`|g(z)| ≃ ρ(z, Z(g)) e^{Ψ(z)}`. It is a hypothesis of `HMD.lemma4_1` and `HMD.lemma4_2`, and it is
-used nowhere else. -/
-def TheoremA : Prop :=
-  ∀ Ψ : ℂ → ℝ, ContDiffOn ℝ 2 Ψ 𝔻 →
-    (∃ c C : ℝ, 0 < c ∧ ∀ z ∈ 𝔻, c / (1 - ‖z‖ ^ 2) ^ 2 ≤ Laplacian.laplacian Ψ z ∧
-      Laplacian.laplacian Ψ z ≤ C / (1 - ‖z‖ ^ 2) ^ 2) →
-    ∃ (g : ℂ → ℂ) (S : Set ℂ), HasZeroSet g S ∧ IsUniformlyDense S ∧
-      ∃ c C : ℝ, 0 < c ∧ ∀ z ∈ 𝔻, c * (rhoSet z S * Real.exp (Ψ z)) ≤ ‖g z‖ ∧
-        ‖g z‖ ≤ C * (rhoSet z S * Real.exp (Ψ z))
-
 end HMD

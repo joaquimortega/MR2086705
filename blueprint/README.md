@@ -9,7 +9,7 @@ Everything the paper proves:
 * Theorem 2.1 with (2.1) ⟺ (2.2), formula (2.3), and the application to Akeroyd's question (p. 906);
 * `D⁻ ≤ D⁺ < ∞`, and `D⁻ > 0` iff `Λ` is uniformly dense (p. 910, stated without proof);
 * Lemma 5.1 and **Theorem 3.1** (`D^± = D_h^±`), without any quoted result;
-* Lemmas 4.1 and 4.2 **conditionally on Theorem A**, which the paper quotes from [8] and which is an explicit hypothesis `HMD.TheoremA`.
+* **Theorem A** for functions of class `C²`, which the paper quotes from [8], and Lemmas 4.1 and 4.2, which follow from it. (In the first version, 22 December 2026, Theorem A was a hypothesis.)
 
 Not formalized (quoted, or heuristic, and not used in the proofs): Seip's sampling/interpolation theorems for `A^{-α}` [7], Theorem B [5], the results
 on essential minorants [6] with (2.4), (2.5), and the probabilistic description of harmonic measure (Brownian motion).
@@ -40,7 +40,8 @@ on essential minorants [6] with (2.4), (2.5), and the probabilistic description 
 | M07 | Recursion | parts 1 and 3 of Theorem 3.1 | Annuli |
 | M08 | WeightedSums | parts 2 and 4 of Theorem 3.1 | Annuli |
 | M09 | HarmonicDensity | Theorem 3.1 | M07, M08 |
-| M10 | AnalyticGrowth | Lemmas 4.1, 4.2 from Theorem A | M05 |
+| M10 | AnalyticGrowth | Lemmas 4.1, 4.2 from Theorem A | M05, M11 |
+| M11 | TheoremA | Theorem A for `C²` functions | M01, vendored library `OrtegaCerdaMultipliers` |
 
 All statements are proved in Lean, without `sorry`. Each module document `Mxx_*.md` has the statements, the proofs as planned, and "Implementation notes" with the differences between the plan
 and the Lean proof. The statement in the Lean file is the binding one. The document of `Annuli` is M07. The final quality pass is described in `QUALITY_PASS.md`.

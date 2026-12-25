@@ -6,7 +6,7 @@ and `Classical.choice`, and that the Lean kernel accepts it.
 
 | File | Role |
 |---|---|
-| `../HMDChallenge.lean` | **The self-contained file with the main results**: imports only `Mathlib`, contains the definitions (a verbatim copy of `HarmonicMeasureDensities/Defs.lean`) and the 16 main statements with `sorry`. Generated. |
+| `../HMDChallenge.lean` | **The self-contained file with the main results**: imports only `Mathlib`, contains the definitions (a verbatim copy of `HarmonicMeasureDensities/Defs.lean`) and the 17 main statements with `sorry`. Generated. |
 | `statements.lean` | The statements, copied verbatim from the project by `../scripts/extract_statements.py`. Generated. |
 | `../HMDSolution.lean` | Imports the project. |
 | `config.json`, `last_run.log` | Configuration (generated) and log of the last run. |
@@ -14,7 +14,8 @@ and `Classical.choice`, and that the Lean kernel accepts it.
 ```sh
 python3 scripts/extract_statements.py
 python3 scripts/make_challenge.py
-COMPARATOR_BWRAP=$PWD/scripts/bwrap-pkgs lake comparator --config comparator/config.json
+lake build HMDChallenge HMDSolution
+scripts/run_comparator.sh
 ```
 
 `lake comparator` needs `bubblewrap`. The wrapper `scripts/bwrap-pkgs` is only needed when `.lake/packages` is a symlink to a directory outside the project.

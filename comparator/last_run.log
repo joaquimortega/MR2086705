@@ -1,27 +1,24 @@
 Resolving dependencies
 Building HMDChallenge
 ⚠ [18399/18401] Replayed HMDChallenge
-warning: HMDChallenge.lean:194:8: declaration uses `sorry`
-warning: HMDChallenge.lean:204:8: declaration uses `sorry`
-warning: HMDChallenge.lean:214:8: declaration uses `sorry`
-warning: HMDChallenge.lean:225:8: declaration uses `sorry`
-warning: HMDChallenge.lean:236:8: declaration uses `sorry`
-warning: HMDChallenge.lean:248:8: declaration uses `sorry`
-warning: HMDChallenge.lean:260:8: declaration uses `sorry`
-warning: HMDChallenge.lean:274:8: declaration uses `sorry`
-warning: HMDChallenge.lean:291:8: declaration uses `sorry`
-warning: HMDChallenge.lean:299:8: declaration uses `sorry`
-warning: HMDChallenge.lean:307:8: declaration uses `sorry`
-warning: HMDChallenge.lean:316:8: declaration uses `sorry`
-warning: HMDChallenge.lean:325:8: declaration uses `sorry`
+warning: HMDChallenge.lean:181:8: declaration uses `sorry`
+warning: HMDChallenge.lean:191:8: declaration uses `sorry`
+warning: HMDChallenge.lean:201:8: declaration uses `sorry`
+warning: HMDChallenge.lean:212:8: declaration uses `sorry`
+warning: HMDChallenge.lean:223:8: declaration uses `sorry`
+warning: HMDChallenge.lean:235:8: declaration uses `sorry`
+warning: HMDChallenge.lean:247:8: declaration uses `sorry`
+warning: HMDChallenge.lean:261:8: declaration uses `sorry`
+warning: HMDChallenge.lean:278:8: declaration uses `sorry`
+warning: HMDChallenge.lean:286:8: declaration uses `sorry`
+warning: HMDChallenge.lean:294:8: declaration uses `sorry`
+warning: HMDChallenge.lean:303:8: declaration uses `sorry`
+warning: HMDChallenge.lean:312:8: declaration uses `sorry`
+warning: HMDChallenge.lean:323:8: declaration uses `sorry`
 warning: HMDChallenge.lean:336:8: declaration uses `sorry`
-warning: HMDChallenge.lean:349:8: declaration uses `sorry`
-warning: HMDChallenge.lean:362:8: declaration uses `sorry`
+warning: HMDChallenge.lean:351:8: declaration uses `sorry`
+warning: HMDChallenge.lean:364:8: declaration uses `sorry`
 Build completed successfully (18401 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, HMD.existsUnique_isHarmonicMeasure, HMD.isDirichletDomain_champagne, HMD.harmonicOnNhd_harmonicMeasure, HMD.harmonicMeasure_eq_zero_or_pos, HMD.harmonicMeasure_single_bubble, HMD.integrableOn_iff_summable, HMD.theorem2_1, HMD.akeroyd_question, HMD.lowerDensity_le_upperDensity, HMD.upperDensity_lt_top, HMD.lowerDensity_pos_iff, HMD.lemma5_1, HMD.eventually_harmonicMeasure_localChampagne_pos, HMD.theorem3_1, HMD.lemma4_1, HMD.lemma4_2, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from HMDChallenge
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, HMD.existsUnique_isHarmonicMeasure, HMD.isDirichletDomain_champagne, HMD.harmonicOnNhd_harmonicMeasure, HMD.harmonicMeasure_eq_zero_or_pos, HMD.harmonicMeasure_single_bubble, HMD.integrableOn_iff_summable, HMD.theorem2_1, HMD.akeroyd_question, HMD.lowerDensity_le_upperDensity, HMD.upperDensity_lt_top, HMD.lowerDensity_pos_iff, HMD.lemma5_1, HMD.eventually_harmonicMeasure_localChampagne_pos, HMD.theorem3_1, HMD.theoremA, HMD.lemma4_1, HMD.lemma4_2, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from HMDChallenge
 Building HMDSolution
-Build completed successfully (19642 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, HMD.existsUnique_isHarmonicMeasure, HMD.isDirichletDomain_champagne, HMD.harmonicOnNhd_harmonicMeasure, HMD.harmonicMeasure_eq_zero_or_pos, HMD.harmonicMeasure_single_bubble, HMD.integrableOn_iff_summable, HMD.theorem2_1, HMD.akeroyd_question, HMD.lowerDensity_le_upperDensity, HMD.upperDensity_lt_top, HMD.lowerDensity_pos_iff, HMD.lemma5_1, HMD.eventually_harmonicMeasure_localChampagne_pos, HMD.theorem3_1, HMD.lemma4_1, HMD.lemma4_2, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from HMDSolution
-Running Lean default kernel on solution
-Lean default kernel accepts the solution
-Your solution is okay!
+Build completed successfully (19731 jobs).

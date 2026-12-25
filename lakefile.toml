@@ -27,6 +27,14 @@ weak.linter.mathlibStandardSet = true
 weak.linter.unusedVariables.analyzeTactics = true
 weak.linter.style.longFile = 1500
 
+# Vendored from MR2439653 (originally MR1949832), see OrtegaCerdaMultipliers/VENDORED.md.
+[[lean_lib]]
+name = "OrtegaCerdaMultipliers"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500
+
 # Self-contained statements file and its solution, checked by `lake comparator` (see comparator/).
 [[lean_lib]]
 name = "HMDChallenge"

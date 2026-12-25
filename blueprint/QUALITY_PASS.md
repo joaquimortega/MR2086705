@@ -93,3 +93,10 @@ and accepts the 16 theorems (`comparator/last_run.log`).
 Removed private lemmas: `den_ne_zero`, `rho_le_norm_add` (Disc); `lintegral_Ioi_rpow` (Sums);
 `log_inv_pos`, `log_inv_nonneg`, `mob_injOn`, `harmonicOnNhd_sum_green` (Density); `omega_mob`,
 `le_log_one_div`, `log_one_div_le`, `log_one_div_one_sub_nonneg` (HarmonicDensity).
+
+### Second round (25 December 2026): Theorem A
+
+New: `TheoremA.lean` and the vendored library `OrtegaCerdaMultipliers/`. Checks on the final tree: no warning in the build apart from the 17 intended `sorry`s of
+`HMDChallenge.lean`; `#lint` reports 0 errors in 380 declarations of `HarmonicMeasureDensities` and 1316 of `OrtegaCerdaMultipliers`; no `sorry`, `axiom`, `native_decide`, `set_option` or `nolint` in
+the two libraries; no declaration of more than 100 lines; axioms of `theoremA`, `lemma4_1`, `lemma4_2`: the standard three. The maximum principle is the one of Tau Ceti
+(`le_of_laplacian_nonneg_le_frontier`). `rhoSet_nonneg` and `rhoSet_le` moved from `AnalyticGrowth.lean` to `TheoremA.lean` and are now public.
