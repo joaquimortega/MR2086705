@@ -52,7 +52,7 @@ A corrected version of the paper is [`fixed/harmonic_measure_fixed.pdf`](fixed/h
 
 **No `sorry`.** The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`, and none has a hypothesis from the literature. The 17
 theorems of [`comparator/statements.lean`](comparator/statements.lean) are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
-[`HMDChallenge.lean`](HMDChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (7532 lines, 13 files) and the vendored one (22193 lines, 43 files) build without warnings with the
+[`HMDChallenge.lean`](HMDChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (7533 lines, 13 files) and the vendored one (22193 lines, 43 files) build without warnings with the
 Mathlib standard linter set, and `#lint` reports no error; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md) for the quality pass.
 
 ## Building

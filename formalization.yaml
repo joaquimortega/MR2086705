@@ -79,7 +79,7 @@ status:
     Everything the paper proves, and Theorem A, which the paper quotes from Seip (1995), for functions of
     class C². No theorem has a hypothesis from the literature. Theorem 3.1 is proved for bubbles of radius 1-r, as stated.
     Not formalized: the quoted theorems on sampling, interpolation and essential minorants, Theorem B,
-    and the probabilistic description of harmonic measure. About 7532 lines in
+    and the probabilistic description of harmonic measure. About 7533 lines in
     HarmonicMeasureDensities/ (13 files) and 22193 vendored lines in OrtegaCerdaMultipliers/ (43 files); no
     sorry, axiom or native_decide; no linter warning with the Mathlib standard set; 17 main theorems
     checked by lake comparator.
